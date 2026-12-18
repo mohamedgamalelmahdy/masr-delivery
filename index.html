@@ -8153,29 +8153,28 @@ function makeSaloonFromGLB(envTex, tint) {
 
 /* ---- crowd.js ---- */
 /* ==========================================================================
-   CROWD — women along the track: walking, standing, watching, reacting
+   CROWD — people on a Cairene kerb: men in trousers, women in galabeya,
+   muted earth tones, real legs and feet, faces, body types, a walk cycle
+   and an idle sway. Everything instanced, so draw calls stay flat.
    ========================================================================== */
 
-const SKIN = [0xe8c4a0, 0xdcb08a, 0xd2a077, 0xc48f66, 0xe6c9ac, 0xb87e55];
-const DRESS = [0xe85d7a, 0x2fb6a6, 0x8e6ad6, 0xe0a52e, 0xd94b3c, 0x3f6fd8, 0xef7fb0, 0x37a86a, 0xb14ac0, 0xf0f0f4, 0x2b3550];
-const SCARF = [0x2b2b33, 0x6a3f8f, 0x8d1f2f, 0xd9c9a8, 0x2f5f8f, 0x1f6a4a, 0xb0552f, 0x3b3b46, 0xe0d5c0];
-const HAIR = [0x1b1410, 0x2a1a12, 0x3d2418, 0x14100e];
+const SKIN = [0xe0bb95, 0xd3a87e, 0xc79a6e, 0xb98a5f, 0xdcbf9d, 0xa9714c];
+const TROUSER = [0x33373f, 0x2a2d33, 0x474a45, 0x3d4350, 0x54524a, 0x22252a];
+const SHIRT = [0xcfccc2, 0x9aa1a8, 0x6d7681, 0x5d666f, 0x8c8578, 0x40474f, 0xa8a396];
+const GARMENT = [0xd7d2c6, 0xc6bfb0, 0xb4ada0, 0x9fa5a6, 0x8a8d80, 0x6f6257, 0x2e323a, 0x4a5158, 0xa8967f];
+const HIJAB = [0x2b2b30, 0x544a40, 0x6f6255, 0x3d4750, 0x9c9488, 0x5a4a4a, 0x36403c];
+const HAIR = [0x191310, 0x241a14, 0x30231a, 0x14100e];
+const SHOE = [0x1b1d20, 0x2a241f, 0x3a3630];
 
 function buildCrowd(world, count) {
   const group = new THREE.Group();
   const rnd = mulberry32(9001 + world.levelIndex * 17);
 
-  const torsoGeo = new THREE.BoxGeometry(0.44, 0.72, 0.26);
-  const skirtGeo = new THREE.CylinderGeometry(0.20, 0.38, 0.78, 8);
-  const headGeo = new THREE.SphereGeometry(0.135, 10, 8);
-  const hairGeo = new THREE.SphereGeometry(0.165, 10, 8);
-  const armGeo = new THREE.BoxGeometry(0.10, 0.56, 0.10);
-
-  const mk = (geo, count, opts) => {
+  const mkInst = (geo, n, opts) => {
     const m = new THREE.InstancedMesh(
       geo,
-      new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, roughness: 0.82, metalness: 0.02 }, opts || {})),
-      count
+      new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, roughness: 0.85, metalness: 0.02 }, opts || {})),
+      n
     );
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.castShadow = true;
@@ -8185,16 +8184,38 @@ function buildCrowd(world, count) {
     return m;
   };
 
-  const torso = mk(torsoGeo, count);
-  const skirt = mk(skirtGeo, count);
-  const head = mk(headGeo, count);
-  const hair = mk(hairGeo, count);
-  const arms = mk(armGeo, count * 2);
+  /* geometry, with pivots where the joints are */
+  const legGeo = new THREE.BoxGeometry(0.135, 0.76, 0.155); legGeo.translate(0, -0.38, 0);
+  const shoeGeo = new THREE.BoxGeometry(0.135, 0.075, 0.255); shoeGeo.translate(0, -0.037, 0.045);
+  const torsoGeo = new THREE.BoxGeometry(0.40, 0.55, 0.235);
+  const dressGeo = new THREE.CylinderGeometry(0.225, 0.275, 1.03, 10); dressGeo.translate(0, -0.515, 0);
+  const armGeo = new THREE.BoxGeometry(0.10, 0.50, 0.11); armGeo.translate(0, -0.25, 0);
+  const neckGeo = new THREE.CylinderGeometry(0.052, 0.058, 0.13, 8); neckGeo.translate(0, -0.03, 0);
+  const headGeo = new THREE.SphereGeometry(0.104, 10, 8);
+  const hairGeo = new THREE.SphereGeometry(0.112, 10, 8);
+  const eyeGeo = new THREE.BoxGeometry(0.024, 0.026, 0.012);
+  const browGeo = new THREE.BoxGeometry(0.085, 0.013, 0.012);
+  const drapeGeo = new THREE.BoxGeometry(0.21, 0.30, 0.115);
+
+  const legsL = mkInst(legGeo, count);
+  const legsR = mkInst(legGeo, count);
+  const shoeL = mkInst(shoeGeo, count);
+  const shoeR = mkInst(shoeGeo, count);
+  const torso = mkInst(torsoGeo, count);
+  const dress = mkInst(dressGeo, count);
+  const armL = mkInst(armGeo, count);
+  const armR = mkInst(armGeo, count);
+  const head = mkInst(headGeo, count);
+  const hair = mkInst(hairGeo, count);
+  const drape = mkInst(drapeGeo, count);
+  const neck = mkInst(neckGeo, count);
+  const eyes = mkInst(eyeGeo, count * 2, { roughness: 0.5 });
+  const brow = mkInst(browGeo, count, { roughness: 0.6 });
 
   const people = [];
-  const cluster = { x: 0, z: 0, left: 0 };
   const P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  const cluster = { x: 0, z: 0, left: 0 };
 
   for (let i = 0; i < count; i++) {
     const u = (i / count + rnd() * 0.006) % 1;
@@ -8202,16 +8223,16 @@ function buildCrowd(world, count) {
     world.curve.getTangentAt(u, T);
     N.crossVectors(T, up).normalize();
     const side = rnd() < 0.5 ? -1 : 1;
-    const jaywalk = rnd() < 0.34;                       /* a third of them are in the road */
+    const jaywalk = rnd() < 0.30;
     const off = jaywalk
-      ? side * (0.8 + rnd() * (world.roadWidth / 2 - 2.0))
+      ? side * (0.9 + rnd() * (world.roadWidth / 2 - 2.0))
       : side * (world.roadWidth / 2 + 2.6 + rnd() * 5.2);
-    /* people gather in knots on the kerb, the way a Cairene street actually looks */
+
     let px = P.x + N.x * off, pz = P.z + N.z * off;
     let heading = Math.atan2(T.x, T.z) + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.7;
     let inKnot = false;
     if (cluster.left > 0 && !jaywalk) {
-      const ang = rnd() * 6.28, rad = 0.65 + rnd() * 1.15;
+      const ang = rnd() * 6.28, rad = 0.62 + rnd() * 1.05;
       px = cluster.x + Math.cos(ang) * rad;
       pz = cluster.z + Math.sin(ang) * rad;
       heading = Math.atan2(cluster.x - px, cluster.z - pz);
@@ -8221,54 +8242,73 @@ function buildCrowd(world, count) {
       cluster.x = px; cluster.z = pz;
       cluster.left = rnd() < 0.55 ? 1 + Math.floor(rnd() * 3) : 0;
     }
+
     const mode = inKnot ? (rnd() < 0.3 ? "watch" : "stand") : (rnd() < 0.45 ? "walk" : (rnd() < 0.6 ? "watch" : "stand"));
-    const dressC = new THREE.Color(DRESS[Math.floor(rnd() * DRESS.length)]);
-    const scarf = rnd() < 0.62;
+    const woman = rnd() < 0.44;
+    const type = Math.floor(rnd() * 3);            /* stocky / average / slim */
+    const bodyH = [0.93, 1.0, 1.06][type] * (0.98 + rnd() * 0.05);
+    const bodyW = [1.10, 1.0, 0.93][type] * (0.98 + rnd() * 0.06);
+    const pick = (arr) => new THREE.Color(arr[Math.floor(rnd() * arr.length)]);
     const p = {
-      u, side, off, mode, jaywalk,
-      x: px,
-      z: pz,
-      baseX: 0, baseZ: 0,
+      u, side, off, mode, jaywalk, woman, bodyH, bodyW,
+      x: px, z: pz, baseX: px, baseZ: pz,
       heading,
       phase: rnd() * 6.28,
       walkSpeed: 0.5 + rnd() * 0.7,
-      height: 0.94 + rnd() * 0.16,
-      react: 0,
-      reactDir: 0,
-      down: false,
-      downT: 0,
-      vx: 0, vz: 0,
-      fallAxis: 0,
-      hitSpeed: 0,
-      dressC,
-      scarfC: scarf ? new THREE.Color(SCARF[Math.floor(rnd() * SCARF.length)]) : new THREE.Color(HAIR[Math.floor(rnd() * HAIR.length)]),
-      skinC: new THREE.Color(SKIN[Math.floor(rnd() * SKIN.length)]),
-      scarf,
+      react: 0, down: false, downT: 0, vx: 0, vz: 0, fallAxis: 0, hitSpeed: 0,
+      garmentC: woman ? pick(GARMENT) : pick(SHIRT),
+      trouserC: pick(TROUSER),
+      shoeC: pick(SHOE),
+      headC: woman && rnd() < 0.86 ? pick(HIJAB) : pick(HAIR),
+      skinC: pick(SKIN),
+      hijab: woman && rnd() < 0.86,
     };
-    p.baseX = p.x; p.baseZ = p.z;
-    torso.setColorAt(i, dressC);
-    skirt.setColorAt(i, dressC);
-    head.setColorAt(i, p.skinC);
-    hair.setColorAt(i, p.scarfC);
-    arms.setColorAt(i * 2, p.skinC);
-    arms.setColorAt(i * 2 + 1, p.skinC);
     people.push(p);
+
+    torso.setColorAt(i, p.garmentC);
+    dress.setColorAt(i, p.garmentC);
+    legsL.setColorAt(i, p.trouserC);
+    legsR.setColorAt(i, p.trouserC);
+    shoeL.setColorAt(i, p.shoeC);
+    shoeR.setColorAt(i, p.shoeC);
+    armL.setColorAt(i, p.garmentC);
+    armR.setColorAt(i, p.garmentC);
+    head.setColorAt(i, p.skinC);
+    hair.setColorAt(i, p.headC);
+    drape.setColorAt(i, p.headC);
+    neck.setColorAt(i, p.skinC);
+    eyes.setColorAt(i * 2, new THREE.Color(0x1a1613));
+    eyes.setColorAt(i * 2 + 1, new THREE.Color(0x1a1613));
+    brow.setColorAt(i, new THREE.Color(0x231b16));
   }
-  if (torso.instanceColor) torso.instanceColor.needsUpdate = true;
-  if (skirt.instanceColor) skirt.instanceColor.needsUpdate = true;
-  if (head.instanceColor) head.instanceColor.needsUpdate = true;
-  if (hair.instanceColor) hair.instanceColor.needsUpdate = true;
-  if (arms.instanceColor) arms.instanceColor.needsUpdate = true;
+  for (const m of [legsL, legsR, shoeL, shoeR, torso, dress, armL, armR, head, hair, drape, neck, eyes, brow]) {
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
 
   const dummy = new THREE.Object3D();
-  const tmpQ = new THREE.Quaternion();
-  const tmpE = new THREE.Euler();
+  const qYaw = new THREE.Quaternion(), qPitch = new THREE.Quaternion(), qBody = new THREE.Quaternion(), qPart = new THREE.Quaternion();
+  const ePitch = new THREE.Euler(), eYaw = new THREE.Euler();
+  const HIP = 0.86, SHOULDER = 1.37, HEAD_Y = 1.52, LEG = 0.76;
+
+  const setPart = (mesh, idx, x, y, z, q, sx, sy, sz) => {
+    dummy.position.set(x, y, z);
+    dummy.quaternion.copy(q);
+    dummy.scale.set(sx, sy, sz);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(idx, dummy.matrix);
+  };
+  const zero = (mesh, idx) => {
+    dummy.position.set(0, -50, 0);
+    dummy.quaternion.identity();
+    dummy.scale.set(0.0001, 0.0001, 0.0001);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(idx, dummy.matrix);
+  };
 
   function update(dt, cars) {
     for (let i = 0; i < people.length; i++) {
       const p = people[i];
 
-      /* hit by a car -> knocked down, slides a little, stays down */
       if (!p.down) {
         for (const c of cars) {
           const d = Math.hypot(c.pos.x - p.x, c.pos.z - p.z);
@@ -8278,11 +8318,11 @@ function buildCrowd(world, count) {
             p.vx = (dx / dl) * (1.6 + Math.abs(c.speed) * 0.14);
             p.vz = (dz / dl) * (1.6 + Math.abs(c.speed) * 0.14);
             p.fallAxis = Math.atan2(dx, dz);
-            c.speed *= 0.9;                       /* the car feels it */
+            c.speed *= 0.9;
             try { if (window.__onPedHit) window.__onPedHit(Math.abs(c.speed)); } catch (e) {}
             c.jolt = 0.55;
             try { if (window.Snd) { if (Snd.thud) Snd.thud(); else if (Snd.hit) Snd.hit(); } } catch (e) {}
-            for (const q of people) {             /* the street scatters */
+            for (const q of people) {
               if (q === p || q.down) continue;
               if (Math.hypot(q.x - p.x, q.z - p.z) < 10) q.react = 1;
             }
@@ -8297,7 +8337,6 @@ function buildCrowd(world, count) {
         p.vx *= Math.pow(0.12, dt); p.vz *= Math.pow(0.12, dt);
       }
 
-      /* walking along the kerb */
       if (p.mode === "walk" && !p.down) {
         p.phase += dt * p.walkSpeed * 2.4;
         const dirAlong = Math.cos(p.heading) * Math.sin(p.heading) >= 0 ? 1 : -1;
@@ -8306,10 +8345,9 @@ function buildCrowd(world, count) {
         const d = Math.hypot(p.x - p.baseX, p.z - p.baseZ);
         if (d > 9) { p.x = p.baseX; p.z = p.baseZ; }
       } else {
-        p.phase += dt * 0.7;
+        p.phase += dt * (p.mode === "watch" ? 0.9 : 0.6);
       }
 
-      /* react to a car passing close */
       let near = 0, nearSpeed = 0, nearX = 0, nearZ = 0;
       for (const c of cars) {
         const d = Math.hypot(c.pos.x - p.x, c.pos.z - p.z);
@@ -8321,72 +8359,85 @@ function buildCrowd(world, count) {
       const want = near > 0 ? Math.min(1, near * (0.5 + nearSpeed / 40)) : 0;
       p.react += (want - p.react) * Math.min(1, dt * (want > p.react ? 9 : 2.2));
 
-      const bob = Math.sin(p.phase) * (p.mode === "walk" ? 0.035 : 0.012);
-      const sway = Math.sin(p.phase * 0.9) * 0.04 * (p.mode === "walk" ? 1 : 0.4);
-      /* step back from the kerb when a car is close */
+      const walking = p.mode === "walk" && !p.down;
+      const bob = Math.sin(p.phase * 2) * (walking ? 0.018 : 0.006);
+      const sway = Math.sin(p.phase * 0.8) * (walking ? 0.035 : 0.022);
       const back = p.react * 0.85;
       const dirX = (p.baseX - (nearX || p.baseX)), dirZ = (p.baseZ - (nearZ || p.baseZ));
       const dl = Math.hypot(dirX, dirZ) || 1;
       const px = p.x + (dirX / dl) * back;
       const pz = p.z + (dirZ / dl) * back;
-      const y = (world.roadWidth > 0 ? 0.14 : 0) + bob * 0.4;
+      const groundY = world.roadWidth > 0 ? 0.14 : 0;
+      const y = groundY + bob;
 
-      const h = p.height;
+      const h = p.bodyH, w = p.bodyW;
       const lie = p.down ? Math.min(1, p.downT * 2.4) : 0;
-      const drop = lie * 0.82;
-      if (p.down) tmpE.set(lie * 1.5, p.fallAxis, 0);
-      else tmpE.set(0, p.heading + sway * 0.5 + p.react * 0.35, p.react * 0.12 + sway * 0.5);
-      tmpQ.setFromEuler(tmpE);
+      const drop = lie * 0.80;
 
-      /* torso */
-      dummy.position.set(px, y + (1.02 - drop) * h, pz);
-      dummy.quaternion.copy(tmpQ);
-      dummy.scale.set(h, h, h);
-      dummy.updateMatrix();
-      torso.setMatrixAt(i, dummy.matrix);
+      const yaw = p.heading + sway * 0.5 + p.react * 0.35;
+      eYaw.set(0, yaw, 0); qYaw.setFromEuler(eYaw);
+      ePitch.set(lie * 1.45, 0, p.react * 0.10);
+      qPitch.setFromEuler(ePitch);
+      qBody.multiplyQuaternions(qYaw, qPitch);          /* body pose */
 
-      /* skirt / dress */
-      dummy.position.set(px, y + (0.56 - drop * 0.55) * h, pz);
-      dummy.quaternion.copy(tmpQ);
-      dummy.scale.set(h, h, h);
-      dummy.updateMatrix();
-      skirt.setMatrixAt(i, dummy.matrix);
+      const fwdX = Math.sin(yaw), fwdZ = Math.cos(yaw);
+      const rgtX = Math.cos(yaw), rgtZ = -Math.sin(yaw);
 
-      /* head */
-      dummy.position.set(px, y + (1.53 - drop * 1.1) * h, pz);
-      dummy.quaternion.copy(tmpQ);
-      dummy.scale.set(h, h, h);
-      dummy.updateMatrix();
-      head.setMatrixAt(i, dummy.matrix);
+      /* torso for the men, one long garment for the women */
+      if (p.woman) zero(torso, i);
+      else setPart(torso, i, px, y + (1.10 * h - drop), pz, qBody, h * w, h, h * w);
+      if (p.woman) setPart(dress, i, px, y + (SHOULDER * h - drop), pz, qBody, h * w, h, h * w);
+      else zero(dress, i);
 
-      /* hair or scarf, a touch higher and wider */
-      dummy.position.set(px, y + (1.58 - drop * 1.1) * h, pz - 0.01);
-      dummy.quaternion.copy(tmpQ);
-      dummy.scale.set(h * (p.scarf ? 1.06 : 1.0), h * (p.scarf ? 1.05 : 0.92), h * (p.scarf ? 1.06 : 1.0));
-      dummy.updateMatrix();
-      hair.setMatrixAt(i, dummy.matrix);
-
-      /* arms: down at rest, up and out when a car is close */
-      for (let a = 0; a < 2; a++) {
-        const sgn = a === 0 ? -1 : 1;
-        const swing = p.mode === "walk" ? Math.sin(p.phase + a * Math.PI) * 0.5 : 0;
-        const raise = p.react * 1.9;
-        const ax = px + Math.cos(p.heading) * sgn * 0.27 * h;
-        const az = pz - Math.sin(p.heading) * sgn * 0.27 * h;
-        dummy.position.set(ax, y + (1.02 - raise * 0.14 - drop) * h, az);
-        tmpE.set(swing * 0.6 - raise, p.heading, sgn * (0.12 + raise * 0.75));
-        tmpQ.setFromEuler(tmpE);
-        dummy.quaternion.copy(tmpQ);
-        dummy.scale.set(h, h, h);
-        dummy.updateMatrix();
-        arms.setMatrixAt(i * 2 + a, dummy.matrix);
+      /* legs swinging from the hip, feet on the ground under them */
+      const swingA = walking ? Math.sin(p.phase) * 0.52 : Math.sin(p.phase) * 0.025;
+      const swingB = walking ? Math.sin(p.phase + Math.PI) * 0.52 : Math.sin(p.phase + 0.7) * 0.025;
+      const legs = [[legsL, shoeL, swingA, -1], [legsR, shoeR, swingB, 1]];
+      for (const [legMesh, shoeMesh, swing, sgn] of legs) {
+        const lx = px + rgtX * sgn * 0.10 * w, lz = pz + rgtZ * sgn * 0.10 * w;
+        ePitch.set(swing, 0, 0); qPitch.setFromEuler(ePitch);
+        qPart.multiplyQuaternions(qYaw, qPitch);
+        setPart(legMesh, i, lx, y + (HIP * h - drop), lz, qPart, h * w, h, h * w);
+        const footFwd = LEG * Math.sin(swing) * h;
+        const footY = y + ((HIP - LEG * Math.cos(swing)) * h - drop) + 0.02 * h;
+        setPart(shoeMesh, i, lx + fwdX * footFwd, footY, lz + fwdZ * footFwd, qYaw, h * w, h, h * w);
       }
+
+      /* arms, swinging opposite the legs, out when a car comes close */
+      const armPairs = [[armL, -1, swingB], [armR, 1, swingA]];
+      for (const [armMesh, sgn, swing] of armPairs) {
+        const raise = p.react * 1.15;
+        ePitch.set(swing * 0.75 - raise, 0, sgn * (0.10 + raise * 0.55));
+        qPitch.setFromEuler(ePitch);
+        qPart.multiplyQuaternions(qYaw, qPitch);
+        setPart(armMesh, i, px + rgtX * sgn * 0.285 * w, y + (SHOULDER * h - drop), pz + rgtZ * sgn * 0.285 * w, qPart, h * w, h, h * w);
+      }
+
+      /* head, face and hair */
+      const headY = y + (HEAD_Y * h - drop);
+      const hx = px + fwdX * 0.012, hz = pz + fwdZ * 0.012;
+      ePitch.set(-0.04 + (p.mode === "watch" ? -0.10 : 0) + lie * 1.45, 0, 0);
+      qPitch.setFromEuler(ePitch);
+      qPart.multiplyQuaternions(qYaw, qPitch);
+      setPart(neck, i, hx, headY - 0.10 * h, hz, qPart, h, h, h);
+      setPart(head, i, hx, headY, hz, qPart, h, h, h);
+      for (let e = 0; e < 2; e++) {
+        const sgn = e === 0 ? -1 : 1;
+        const ex = hx + fwdX * 0.090 * h + rgtX * sgn * 0.036 * h * w;
+        const ez = hz + fwdZ * 0.090 * h + rgtZ * sgn * 0.036 * h * w;
+        setPart(eyes, i * 2 + e, ex, headY + 0.010 * h, ez, qPart, h, h, h);
+      }
+      setPart(brow, i, hx + fwdX * 0.088 * h, headY + 0.050 * h, hz + fwdZ * 0.088 * h, qPart, h * w, h, h);
+
+      /* hair cap for the men, hijab and drape for the women */
+      setPart(hair, i, hx - fwdX * 0.010 * h, headY + 0.030 * h, hz - fwdZ * 0.010 * h, qPart,
+        h * (p.hijab ? 1.10 : 1.0) * w, h * (p.hijab ? 1.07 : 0.84), h * (p.hijab ? 1.10 : 1.0) * w);
+      if (p.hijab) setPart(drape, i, px - fwdX * 0.085 * h, y + ((SHOULDER - 0.05) * h - drop), pz - fwdZ * 0.085 * h, qYaw, h * w, h, h * w);
+      else zero(drape, i);
     }
-    torso.instanceMatrix.needsUpdate = true;
-    skirt.instanceMatrix.needsUpdate = true;
-    head.instanceMatrix.needsUpdate = true;
-    hair.instanceMatrix.needsUpdate = true;
-    arms.instanceMatrix.needsUpdate = true;
+    for (const m of [legsL, legsR, shoeL, shoeR, torso, dress, armL, armR, head, hair, drape, neck, eyes, brow]) {
+      m.instanceMatrix.needsUpdate = true;
+    }
   }
 
   return { group, people, update };
