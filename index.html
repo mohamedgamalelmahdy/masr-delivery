@@ -6426,13 +6426,11 @@ function loadAssets(onProgress) {
     let loader = null;
     try {
       const gltfMod = window.__GLTFLoader ? { GLTFLoader: window.__GLTFLoader } : await import("./loaders/GLTFLoader.js");
-      const [{ KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
-        import("./jsm/KTX2Loader.js"),
-        import("./jsm/meshopt_decoder.module.js")
-      ]);
+      /* none of the shipped models use KTX2 or meshopt, so the decoders are not
+         loaded at all: that removes two failed requests and ~560 KB of
+         transcoder download on a slow phone */
       const GLTFLoader = gltfMod.GLTFLoader;
-      const ktx = new KTX2Loader().setTranscoderPath(new URL("./jsm/libs/basis/", location.href).href).detectSupport(window.__renderer);
-      loader = new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
+      loader = new GLTFLoader();
     } catch (e) {
       window.__ASSET_ERR = "import:" + (e && e.message);
       return ASSETS;
@@ -6754,6 +6752,72 @@ function ribbon(curve, samples, width, y, offset, uvRepeat) {
 /* ==========================================================================
    buildWorld(levelIndex) -> world object
    ========================================================================== */
+
+/* ==========================================================================
+   MERGE STATIC — buildings, kerbs, roof units and props share a handful of
+   materials, so they can be baked into one mesh per material. Anything that
+   is culled per-object (farBuildings) or animated stays as it is.
+   ========================================================================== */
+function mergeWorldStatic(scene, farBuildings) {
+  const mergeFn = (typeof mergeGeometries === "function") ? mergeGeometries : null;
+  if (!mergeFn) return 0;
+  const protect = new Set();
+  for (const f of farBuildings || []) { if (f && f.obj) { protect.add(f.obj); f.obj.traverse((c) => protect.add(c)); } }
+  scene.updateMatrixWorld(true);
+  const buckets = new Map();
+  const taken = [];
+  const walk = (node) => {
+    for (const c of node.children.slice()) {
+      if (protect.has(c)) continue;
+      if (c.isInstancedMesh || c.isSkinnedMesh) continue;
+      if (c.isMesh) {
+        const g0 = c.geometry;
+        if (!g0 || !g0.attributes || !g0.attributes.position || Array.isArray(c.material)) continue;
+        if (c.material.transparent || c.material.opacity < 1) continue;
+        let gg = g0.index ? g0.toNonIndexed() : g0.clone();
+        for (const n of Object.keys(gg.attributes)) {
+          if (n !== "position" && n !== "normal" && n !== "uv") gg.deleteAttribute(n);
+        }
+        gg.applyMatrix4(c.matrixWorld);
+        if (!gg.attributes.normal) gg.computeVertexNormals();
+        const sig = Object.keys(gg.attributes).sort().join(",");
+        /* one merged mesh per material PER 80 m CELL, so frustum culling still
+           throws away the half of the city that is behind or out of shot */
+        const cx = Math.floor(c.matrixWorld.elements[12] / 80);
+        const cz = Math.floor(c.matrixWorld.elements[14] / 80);
+        const key = c.material.uuid + "|" + sig + "|" + cx + "_" + cz;
+        let b = buckets.get(key);
+        if (!b) { b = { mat: c.material, items: [] }; buckets.set(key, b); }
+        b.items.push({ mesh: c, geo: gg });
+        taken.push(c);
+        continue;
+      }
+      walk(c);
+    }
+  };
+  walk(scene);
+  let added = 0, removed = 0;
+  for (const b of buckets.values()) {
+    if (b.items.length < 2) { for (const it of b.items) it.geo.dispose(); continue; }
+    let geo = null;
+    try { geo = mergeFn(b.items.map((it) => it.geo), false); } catch (e) { geo = null; }
+    if (!geo) { for (const it of b.items) it.geo.dispose(); continue; }
+    const mesh = new THREE.Mesh(geo, b.mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = "merged";
+    scene.add(mesh);
+    added++;
+    for (const it of b.items) {
+      if (it.mesh.parent) it.mesh.parent.remove(it.mesh);
+      it.geo.dispose();
+      removed++;
+    }
+  }
+  if (typeof window !== "undefined") window.__MERGED = { added, removed };
+  return added;
+}
+
 function buildWorld(levelIndex) {
   const L = LEVELS[levelIndex];
   const th = THEMES[L.theme];
@@ -7701,8 +7765,10 @@ function loadCarModels(onDone) {
       const bin = atob(b), buf = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       loader.parse(buf.buffer, "", (gltf) => done(true, gltf), () => done(false));
-    } else {
+    } else if (!window.__MODEL_B64) {
       loader.load("models/" + name + ".glb", (gltf) => done(true, gltf), undefined, () => done(false));
+    } else {
+      done(false);   /* bundled build: never touch the network for a model */
     }
   });
 }
@@ -7873,6 +7939,7 @@ function makeModelCar(modelName, envTex, tint) {
   }
 
   g.userData = { modelWheels: wheels, beams, marker };
+  /* GLB bodies: not merged yet, see NOTES */
   return g;
 }
 
@@ -8032,7 +8099,79 @@ function makeTukTuk(bodyHex, envTex) {
   g.add(blob);
 
   g.userData = { wheels, isTukTuk: true };
+  mergeVehicleParts(g, wheels);
   return g;
+}
+
+/* ==========================================================================
+   MERGE — collapse a vehicle's static meshes into one mesh per material so a
+   car costs a handful of draw calls instead of sixty. Wheels and any named
+   nodes stay separate because they animate.
+   ========================================================================== */
+function mergeVehicleParts(root, keepList) {
+  const mergeFn = (typeof mergeGeometries === "function") ? mergeGeometries : null;
+  if (!mergeFn) return 0;
+  const keep = new Set();
+  for (const k of keepList || []) {
+    if (!k || !k.traverse) continue;
+    keep.add(k);
+    k.traverse((c) => keep.add(c));
+  }
+  const isKept = (o) => { let q = o; while (q) { if (keep.has(q)) return true; q = q.parent; } return false; };
+  const hiddenUp = (o) => { let q = o; while (q) { if (q.visible === false) return true; q = q.parent; } return false; };
+  root.updateMatrixWorld(true);
+  const buckets = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+    if (o.morphTargetInfluences && o.morphTargetInfluences.length) return;
+    if (!o.visible || hiddenUp(o) || isKept(o)) return;
+    if (o.material.transparent || o.material.opacity < 1) return;   /* glass stays its own draw */
+    const g0 = o.geometry;
+    if (!g0 || !g0.attributes || !g0.attributes.position) return;
+    let gg = g0.index ? g0.toNonIndexed() : g0.clone();
+    for (const n of Object.keys(gg.attributes)) {
+      if (n !== "position" && n !== "normal" && n !== "uv") gg.deleteAttribute(n);
+    }
+    const det = o.matrixWorld.determinant();
+    gg.applyMatrix4(o.matrixWorld);
+    if (!gg.attributes.normal) gg.computeVertexNormals();
+    if (det < 0) {
+      /* mirrored node: keep the faces pointing outwards after baking the matrix */
+      const pos = gg.attributes.position, nor = gg.attributes.normal;
+      for (let t = 0; t < pos.count; t += 3) {
+        for (const attr of [pos, nor]) {
+          for (let c = 0; c < attr.itemSize; c++) {
+            const i1 = (t + 1) * attr.itemSize + c, i2 = (t + 2) * attr.itemSize + c;
+            const tmp = attr.array[i1]; attr.array[i1] = attr.array[i2]; attr.array[i2] = tmp;
+          }
+        }
+      }
+      for (let i = 0; i < nor.count * 3; i++) nor.array[i] = -nor.array[i];
+      pos.needsUpdate = true; nor.needsUpdate = true;
+    }
+    const sig = Object.keys(gg.attributes).sort().join(",");
+    const key = o.material.uuid + "|" + sig;
+    let b = buckets.get(key);
+    if (!b) { b = { mat: o.material, items: [] }; buckets.set(key, b); }
+    b.items.push({ mesh: o, geo: gg });
+  });
+  let added = 0;
+  for (const b of buckets.values()) {
+    if (b.items.length < 2) { for (const it of b.items) it.geo.dispose(); continue; }
+    let geo = null;
+    try { geo = mergeFn(b.items.map((it) => it.geo), false); } catch (e) { geo = null; }
+    if (!geo) { for (const it of b.items) it.geo.dispose(); continue; }
+    const mesh = new THREE.Mesh(geo, b.mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    added++;
+    for (const it of b.items) {
+      if (it.mesh.parent) it.mesh.parent.remove(it.mesh);
+      it.geo.dispose();
+    }
+  }
+  return added;
 }
 
 /* ==========================================================================
@@ -8104,8 +8243,10 @@ function loadSaloon(renderer, onDone) {
     const bin = atob(b), buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     loader.parse(buf.buffer, "", ok, bad);
-  } else {
+  } else if (!window.__MODEL_B64) {
     loader.load("models/saloon.glb", ok, undefined, bad);
+  } else {
+    bad();
   }
 }
 
@@ -8148,6 +8289,7 @@ function makeSaloonFromGLB(envTex, tint) {
   holder.position.z = -(b2.min.z + b2.max.z) / 2;
   g.add(holder);
   g.userData = { wheels, steer, modelWheels: wheels, isSaloon: true };
+  /* mergeVehicleParts on GLB bodies still renders the paint panels invisible (see NOTES 20:03) */
   return g;
 }
 
@@ -8874,6 +9016,7 @@ function makeMicrobus(bodyHex, envTex) {
     }
   }
   g.userData.wheels = wheels;
+  mergeVehicleParts(g, wheels);
   return g;
 }
 
