@@ -213,7 +213,7 @@
    ========================================================================== */
 "use strict";
 
-const BUILD = "cairo-delivery-1.6";
+const BUILD = "cairo-delivery-1.7";
 const TILE = 80;
 
 /* map legend: 0 = road, 1 = building, 2 = sidewalk, 3 = grass */
@@ -936,6 +936,8 @@ for (const k in SPRITE_SRC) {
 }
 const PED_SPRITES = ["ch_brown_red", "ch_black_blue", "ch_blonde_green", "ch_brown_white"];
 
+const ROOF_SRC = {"roofGreyTopLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABhQTFRFAAAAgISTgYWUf4OSgoaVlZimg4eWfoKRbLfpygAAAAF0Uk5TAEDm2GYAAACaSURBVEjH7dSxCoNAEIRhHyXV1lbaBgJua5Ne8LjarMK9vrkXuH+qQOCm/thqZ4Z3zTo0o5hcs3XTNE826WDjbFJh42xSYeNsvmfQOJt6howLpnTTTcs82MTGxthEZmNsIrNZ2Fy8Y/UMmUvYw+XX2zuy2YXtndnswvbObF7/uasjm1PozsTmFLozsfkI3TE2IXTH2ITwz8bmBu4zri3WJ1p0AAAAAElFTkSuQmCC", "roofGreyTopMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABVQTFRFgISTf4OSgYWUgoaVlZimg4eWfoKRX4Xt4QAAAdRJREFUSMftVkFqwzAQXCj0HoL9gAb5npToBX1ALeN7JMH+/wmVJWtnSAvJucSntTw7tnZ3xpKvx5c8g1kfXy+Md1g5IAwZmEWTrc86WDzp1TBe1YhGjUajmjtmUTWiucSD0WglkkZjRGMJo9E0Imk0nehc46PRVCLZaRpRg7c3hBbmDdPX02rw+obJ8GLrhajDtwdBDS9YT4CXBxPwgnU9IdQLwiz6+Hph/ivmRisHit8J4zBFsUpjn5wATKIpHarE+sROhnGY9rhrbJ/80DGJVDPsWu0KmnaMW0020cS6az00TDOQRaHoYDQ1V3pciRK5QUvdcqXHlcjBVXpqyRWLy00id+qpJVcsLjdwvIDU1Qvi9UI+eUK4PO+r38T2QQxHwoyZvgRf5clXZ+y07ChhE/DVrfaZKuNWVLX76ozK1wonFLX7amthpk65FV1uvnqGr+4OF9Hk374aaIr8375qRhkxdPe+Gmiq/b2vxkYEv40tdSRfHQj5iaeJtBNJO5ne4kg7A3ZRtrHgA6GdSNrJtGtH2hlQ1dqSBQXr2rmRdjL96VxvoFibPXV2hHbChkmknUx/3qsNlGDsPE3aCO0ElUTayXQSwIRPQqeIM03+G50ofgD1qGBPsT5PNwAAAABJRU5ErkJggg==", "roofGreyTopRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABJQTFRFAAAAgYWUlZimgoaVg4eWfoKRRKGQbAAAAAF0Uk5TAEDm2GYAAAB6SURBVEjH7dSxDYAwDETRAGGELMAMyQBWvIGV/VcB1wjyJTrkq5+uu0vpLevhSZ9NVk+Yp2zA7BUYA2ZUYAwYL5oaA+YqmhsDZlRgDJgRJsw9CzC5ACPAaAFGgPGiqenAaAOmA6MNmB6/+qdf/fF2hGynACNkOwUYOQEgFGYRs98twAAAAABJRU5ErkJggg==", "roofGreyLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABVQTFRFAAAAgISTf4OSgYWUgoaVg4eWfoKRuYNPFwAAAAF0Uk5TAEDm2GYAAACUSURBVEjH7dQxCoRAEERRj2KisUnny4Idi8zku7bM/Y+gcwF/BSII0/Gjoq7qcr2lu7xmbjIfNunHxtmkwsbZpMLG2ZwxaJxNjSHjginNNHNlJjaxsDE2kdkYm8hsZjY771iNIbMLezg/vb09m1XY3pHNKmzvyOb7zl3t2WxCdwY2m9Cdgc1f6I6xCaE7xiaEfzY2BzJolO3SG4jNAAAAAElFTkSuQmCC", "roofGreyMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABJQTFRFgISTf4OSgYWUgoaVg4eWfoKRS6lWEQAAAc9JREFUSMftVltuwzAMEzDsAEWTC6zOAdrN/6uTA9Q2dP+rzPFDJLoB3ce+huZLcSgmlkTGsj2+5In5I4x3WDkgDBmYVZOtX3WyeNEPw3hVI5o1Go1qHphV1YiuJZ6MRiuRNBojmksYjaYRSaMZROcaH42mEkmnaUQN3t4QWph3zFhPm8HrGxbDi60XogHfHwQ1vGA9AV4eLMAL1vWEUC8Is+jj64n5r5gbrRwofiWMwxTFKo0+OQGYRFM6VYmNiV0M4zDtsWusT34YmESqmbpWh4KWjnGbySaaWLvWQ8M0A1kVig5GU3NlxJUokRu01D1XRlyJHFxlpJZcsbjcJHKnkVpyxeJyA8cLSN28IN4u5JMnhOvvffWT2N6I4UiYOdOX4Ks8+eoVOy07StgEfHWvfabKuA1VHb56ReVrhROKOny1tTBTp9yGLjdfPcNXu8NFNPm7rwaaIv+zr5pRRgzdva8Gmmp/76uxEcFvY0udyVcnQr7jaSLtRNJOprc40s6EXZRtrPhAaCeSdjLt2pF2JlS1tmRFwYZ2bqSdTH86Nxoo1mZPnZ2hnbBjEmkn05/3wwZKMHaeJm2GdoJKIu1kOglgwhehU8SZJv+FThRfDG/Lb2/TVmcAAAAASUVORK5CYII=", "roofGreyRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAAA9QTFRFAAAAgYWUgoaVg4eWfoKRyYYgjgAAAAF0Uk5TAEDm2GYAAABzSURBVEjH7dSxDcAgDERREjKCN4AFjDew2H+mxHWk8Js0yFc/XXdXyleqRUqan80JzNWAcWBmA8aBiaKlcWCeorVxYGYDxoGZadK8cwBTBRgFxgQYBSaKlmYAYx2YAYx1YEb+6k6/uvF2lGxHgFGyHQFGb8gHUG5DWHLdAAAAAElFTkSuQmCC", "roofRedTopLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABtQTFRFAAAAtXpTtntTt3xUuHxUtHlSxJZ2uX1Vs3lSPGElqgAAAAF0Uk5TAEDm2GYAAACtSURBVEjH7dQhEsJADIXhHqGulbicgGkliPXIShS6HXYmlu6aHBtygf2jUBv9zVN5b3j5PYfmRYz67d00zY1NfrBJHzR5Y5MMTd7YXA3N29isbDyGzBow1k03LXNhU3Y2wqYoG2FTlc3CpvKOeQyZGtjD5d/bO7I5eDN1ZnPwZurM5s6b+ZtnNIl/3mPIpEB3PMZG7sUZ6M7E5gx0Z2JTAt0RNiXQHWFTAv8sbL4QycXcQFAYFwAAAABJRU5ErkJggg==", "roofRedTopMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAAB5QTFRFt3tUtHpSt3xUtXpTtntTtHlSuHxUxJZ2uX1Vs3lS/Sf+QgAAAghJREFUSMftljFuGzEQRafKHXIAA1IbAYbUG8buAbyAOgMyg9wgvXYhsA1JFXNbkzPk/OnkOvBWA+LrSST//1r6+/ihr2ji4+dbEyasHDBuCzS3c7H1lY82z/c/pgnMBjpxNgzzMjS3M3MxDBtoZhYQKcZApzpmwyiIFDNAlzby88AoqGqeZF1AKtdv2HQ5Nc1VZwGFPi8DU59d1ez7XEEdI6BtLKdIA9NAwebFMBVEhmF+Pdt4/8ByIn78fGv+V02BK/iA8T47zQR3ZYlGd9oGTYFLa7hWhmNn00xwe+4Z687fhqYgNZLRlZGguWumaLHJFtae9U01KUYDTUixdkaLFrWQxQEqaAPFxBZR6hgFTWiVjmkgGpgGQlPNA9NAlGz9dkbjbYapINqh/t5dT/7AeP16r66O9oLx9uw0J/yqDfUZg+vVlbG7Gburp2G92s4+4WQMFFyvrlppdsIFhzp6Va8w4aY6KLhevaBXe8PlflH99smcU9C34qK9uYhQlBP6NhumgQhOLujbCtrD1SSYfwoSzJuAFCO7WUgwR/lUlo/9lpWfQlZDkn791bU3sja57BxtF20b9guLy07Gaci5BmzUsnOMdhxyPx1UXHaKy87i/ul24wLJrjkgU3KDyYxAZpcGWtw/784MRbBdQKYqKMGYVFx2FvcmAIfP5N4iLshU/OXeKD4Bp8AyIpO5gtwAAAAASUVORK5CYII=", "roofRedTopRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABhQTFRFAAAAt3xUtntTtHlSuHxUxJZ2uX1Vs3lSdfqGUQAAAAF0Uk5TAEDm2GYAAACTSURBVEjH7dSxDcMwDERRwbGdDewRuABn0AYZQCzUCyq4fqw6iPmBVAF09cNVPKZ0l+01kn42ex2Z5ltWYB45Nk8FpufYuAIziiLjDRg/gGnA+AFMA8anmeYzCzC7AGPAVAHGgKknMAWYqyg2BZh6AlPmX725VQXmKopvXoHpGWxHwXb6321HgDGyHQHGyHYEGHsDtDiRpyugTeAAAAAASUVORK5CYII=", "roofRedLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABhQTFRFAAAAtntTt3xUuHxUtHlStXpTuX1Vs3lSxbFimwAAAAF0Uk5TAEDm2GYAAACoSURBVEjH7dQhDoNAEIVhjlC1JyBgK7a+DosCS7phNLMJmeu3cwH+EQ1qR395at7rxG/rLq+ZP5knm/Jmkw80ZWKTDU2Z2PSG5mNsRjYeQ2YMGGummSvzYKMbm8RGhU1iU4XNwKbyjnkMmRrYw+Hu7Z3Z7LyZsrLZeTNlZfPizfzNM5rMP+8xZHKgOx5jM/fiDHRnYXMGurOw0UB3EhsNdCex0cA/JzZfF/KtAQGhojkAAAAASUVORK5CYII=", "roofRedMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABtQTFRFt3tUtHpSt3xUtXpTtntTtHlSuHxUuX1Vs3lSmGdqFQAAAgJJREFUSMftljFuKzEMRFnlDLlAYNcJEPsAH9m9wF+4DOAov/curDqSDPDYXyIlDrukSBVkK0IYP1vSzHgpfv7Qr+abNGHCyhPGbYHmeiq2vvLB5vn2zzSB2UBHzoZhXobmemIuhmEDzcwCIsUY6FjHbBgFkWIG6NxGfh4YBVXNg6wLSOX6DZsup6a56Cyg0OdlYOqzq5p9nyuoYwS0jeUUaWAaKNi8GKaCyDDMLycbb29YTsSfP7+an6opcAU/YbzNTjPBXVmi0Z22QVPg0hquleHY2TQT3J57xrrzt6EpSI1kdGUkaO6aKVpssoW1Z31TTYrRQBNSrJ3RokUtZHGACtpAMbFFlDpGQRNapWMaiAamgdBU88A0ECVbv57QeJthKoh2qL9X15N3GC9f79XV0f5gvD47zRG/akN9xuB6dWXsbsbu6mlYr7azTzgZAwXXq6tWmp1wwaGOXtUrTLipDgquV8/o1d5wuV9Uv30y5xT0rbhoby4iFOWEvs2GaSCCkwv6toL2cDUJ5kNBgvkrIMXIbhYSzEE+leVj77JyL2Q1JOnXX1x7I2uTy87BdtG2Yb+wuOxknIaca8BGLTuHaMch99NBxWWnuOws7p9uNy6Q7JoDMiU3mMwIZHZpoMX98+7MUATbBWSqghKMScVlZ3FvAnD4TO4t4oxMxUf3RvEfh4agLhdlcyIAAAAASUVORK5CYII=", "roofRedRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABVQTFRFAAAAt3xUtHlStntTuHxUuX1Vs3lSUSjE5QAAAAF0Uk5TAEDm2GYAAACMSURBVEjH7dS7DYAwDIThiNcGMIFn8AYZILIyQFJ4/xGAGgn/DQVSrv50lc8pvWWtd9IwH5sFmCnHZhNgeo6NCzB3UWS8AeM7MA0Y34FpwPgwwzwzA7MqMAZMVWAMmHoAU4C5imJTgKkHMGX81ZdbFWCuovjmBZiewXYEbKf/bjsKjJHtKDBGtqPA2AmDxnyg/P2qyAAAAABJRU5ErkJggg==", "roofYellowTopLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAAB5QTFRFAAAA471h5L5h4rxg4Ltf5b9i5sBi8NSP58Fj37pfL550sQAAAAF0Uk5TAEDm2GYAAACwSURBVEjH7dQhDsMwDIXhHmXQsLBlo+UFLZu0HGCstFK1KLBLFeDbbr5AfqOhGH96yO91m92rq57HJLu9map5sIl3NuFEEyc2QdHEic2saN7KZmVjMWRWh9FmmqmZG5u8sxE2ObERNiWxWdgU3jGLIVMce7j8e3t7NgdvZhrZHLyZaWTz5M38zTOawD9vMWSCozsWoz334nJ0Z2BzObozsPk4uiNssqM7wiY7/lnYfAGp5eF5C3cHkgAAAABJRU5ErkJggg==", "roofYellowTopMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACRQTFRF4bxg4r1g4Lpf471h5b9i4rxg5L5h4Ltf5sBi8NSP58Fj37pftPlL2wAAAhZJREFUSMftljFuGzEQRadPm1vkCDlAAKk2YEi9YeweIAuolhnkBi4NaBcCqyAmqWIuF3KGnD9NYLcGvNWA+HoSyf+/lp7ffug9mvj286kJE1buMG4LNNdTsfWVDzbPt9+mCcwGOnI2DPMyNNcTczEMG2hmFhApxkDHOmbDKIgUM0DnNvL9wCioan7IuoBUrt+w6XJqmovOAgp9XgamPruq2fe5gjpGQNtYTpEGpoGCzYthKogMw/x4svH2hOVEmPmvm7+52Wv+93xqPqLmFa7gO4y3704zwV1ZotGdtkFT4NIarpXh2Nk0E9yee8a687ehKUiNZHRlJGjumilabLKFtWd9U02K0UATUqyd0aJFLWRxgAraQDGxRZQ6RkETWqVjGogGpoHQVPPANBAlW7+e0HibYSqIdqi/J9eTjxgv7+/VF0d7wHi9d5ojftWG+ozB9erK2N2M3dXTsF5tZ59wMgYKrldXrTQ74YJDHb2qV5hwUx0UXK+e0au94XK/qH77ZM4p6Ftx0d5cRCjKCX2bDdNABCcX9G0F7eFqEswfBQnmp4AUI7tZSDAH+VSWj/2SlS9CVkOSfv3FtTeyNrnsHGwXbRv2C4vLTsZpyLkGbNSyc4h2HHI/HVRcdl5ddhb3T7cbF0h2zQGZkhtMZgQyuzTQ4v55d2Yogu0CMlVBCcak4rKzuDcBOHwm9xZxRqbiV/dG8Q8Ks3aT6a/OgAAAAABJRU5ErkJggg==", "roofYellowTopRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABhQTFRFAAAA5b9i5L5h4Ltf5sBi8NSP58Fj37pfBic2QAAAAAF0Uk5TAEDm2GYAAACTSURBVEjH7dSxDcMwDERRwbGdDewRuABn0AYZQCzUCyq4fqw6iPmBVAF09cNVPKZ0l+01kn42ex2Z5ltWYB45Nk8FpufYuAIziiLjDRg/gGnA+AFMA8anmeYzCzC7AGPAVAHGgKknMAWYqyg2BZh6AlPmX725VQXmKopvXoHpGWxHwXb6321HgDGyHQHGyHYEGHsDtDiRpyugTeAAAAAASUVORK5CYII=", "roofYellowLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABtQTFRFAAAA471h5L5h4Ltf5sBi4rxg5b9i58Fj37pfhWXFHAAAAAF0Uk5TAEDm2GYAAACpSURBVEjH7dShDoNAEIRhHqVubSWyyaUeB74CJOLoWriEyz52uy/Av6KputVfRu1Mp35rd3nN/Mg82OQ7m7SjyT2bZGhyz+ZlaN7GZmHjMWSWgLFmmrkyNzZlZSNsirIRNlXZzGwq75jHkKmBPZz/vb0Dm403Uyc2G2+mTmyevJnfeUaT+Oc9hkwKdMdjbOBenIHujGzOQHdGNkegO8KmBLojbErgn4XNB2tAyJ7B6wotAAAAAElFTkSuQmCC", "roofYellowMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACFQTFRF4r1g4Lpf4bxg471h5b9i4rxg5L5h4Ltf5sBi58Fj37pf3l/W7QAAAhFJREFUSMftljFuGzEQRafIKXKEHMEXMKTegKUDGN69QBbqZTpdCu1CLBOTFDCnDDlDzp8mSAo3BrzVgPh6Esn/v5bivx/61LyTJkxYecC4LdBcT8XWVz7YPN9+mCYwG+jI2TDMy9BcT8zFMGygmVlApBgDHeuYDaMgUswAndvIjwOjoKq5l3UBqVy/YdPl1DQXnQUU+rwMTH12VbPvcwV1jIC2sZwiDUwDBZsXw1QQGYb5+WTj7QXLiTDzLzd/dbPX/O351HxEzRtcwQ8Yb3dOM8FdWaLRnbZBU+DSGq6V4djZNBPcnnvGuvO3oSlIjWR0ZSRo7popWmyyhbVnfVNNitFAE1KsndGiRS1kcYAK2kAxsUWUOkZBE1qlYxqIBqaB0FTzwDQQJVu/ntB4m2EqiHaovxfXk88YL//fqz8d7Qnj9dFpjvhVG+ozBterK2N3M3ZXT8N6tZ19wskYKLheXbXS7IQLDnX0ql5hwk11UHC9ekav9obL/aL67ZM5p6BvxUV7cxGhKCf0bTZMAxGcXNC3FbSHq0kwvxUkmO8CUozsZiHBHORTWT72KivfhKyGJP36i2tvZG1y2TnYLto27BcWl52M05BzDdioZecQ7TjkfjqouOy8uews7p9uNy6Q7JoDMiU3mMwIZHZpoMX98+7MUATbBWSqghKMScVlZ3FvAnD4TO4t4oxMxS/ujeIPGHvksLuy8GQAAAAASUVORK5CYII=", "roofYellowRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAABVQTFRFAAAA5b9i4Ltf5L5h5sBi58Fj37pfw/xZSwAAAAF0Uk5TAEDm2GYAAACMSURBVEjH7dS7DYAwDIThiNcGMIFn8AYZILIyQFJ4/xGAGgn/DQVSrv50lc8pvWWtd9IwH5sFmCnHZhNgeo6NCzB3UWS8AeM7MA0Y34FpwPgwwzwzA7MqMAZMVWAMmHoAU4C5imJTgKkHMGX81ZdbFWCuovjmBZiewXYEbKf/bjsKjJHtKDBGtqPA2AmDxnyg/P2qyAAAAABJRU5ErkJggg=="};
+
 /* the house pieces come as a modular kit: build one facade per style once */
 const HOUSE_STYLES = ["houseBeige", "houseDark", "houseGray"];
 const FACADES = {};
@@ -981,6 +983,25 @@ function buildFacades() {
     FACADES[st] = c;
   }
   return true;
+}
+
+const ROOF_STYLES = ["roofGrey", "roofRed", "roofYellow"];
+const ROOF_IMGS = {};
+for (const k in ROOF_SRC) {
+  const im = new Image();
+  im.src = ROOF_SRC[k];
+  ROOF_IMGS[k] = im;
+}
+const ROOF_PAT = {};
+function roofPattern(style) {
+  if (ROOF_PAT[style]) return ROOF_PAT[style];
+  const mid = ROOF_IMGS[style + "Mid"], top = ROOF_IMGS[style + "TopMid"];
+  if (!mid || !mid.complete || !mid.width) return null;
+  const p = ctx.createPattern(mid, "repeat");
+  if (!p) return null;
+  const ridge = (top && top.complete && top.width) ? ctx.createPattern(top, "repeat") : p;
+  ROOF_PAT[style] = { mid: p, ridge: ridge };
+  return ROOF_PAT[style];
 }
 
 function drawSprite(c, key, x, y, angle, wWorld, hWorld, shadow) {
@@ -2099,12 +2120,23 @@ function drawBuildings() {
         ctx.fillRect(x1 - wpx * 0.10, roofY + hpx * 0.1, wpx * 0.10, h + hpx * 0.9);
       }
 
-      /* roof */
+      /* roof: palette colour plus the kit's tile texture laid over it */
       const rg = ctx.createLinearGradient(x0, roofY, x1, roofY + hpx);
       rg.addColorStop(0, shade(base, 0.10 + (hh - 0.5) * 0.12));
       rg.addColorStop(1, shade(base, -0.10 + (hh - 0.5) * 0.12));
       ctx.fillStyle = rg;
       ctx.fillRect(x0, roofY, wpx + 0.5, hpx + 0.5);
+      const pat = roofPattern(ROOF_STYLES[ci % ROOF_STYLES.length]);
+      if (pat) {
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        ctx.fillStyle = pat.mid;
+        ctx.fillRect(x0, roofY, wpx + 0.5, hpx + 0.5);
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = pat.ridge;
+        ctx.fillRect(x0, roofY, wpx + 0.5, Math.max(4, hpx * 0.26));
+        ctx.restore();
+      }
       ctx.strokeStyle = "rgba(0,0,0,.22)";
       ctx.lineWidth = Math.max(1, 1.4 * scale);
       ctx.strokeRect(x0 + 0.5, roofY + 0.5, wpx, hpx);
