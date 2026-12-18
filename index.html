@@ -213,7 +213,7 @@
    ========================================================================== */
 "use strict";
 
-const BUILD = "cairo-delivery-1.5";
+const BUILD = "cairo-delivery-1.6";
 const TILE = 80;
 
 /* map legend: 0 = road, 1 = building, 2 = sidewalk, 3 = grass */
@@ -924,6 +924,10 @@ const SPRITE_SRC = {
 
 /* CC0 art: Kenney "Racing Pack" (cars + top-down characters).
    https://kenney.nl/assets/racing-pack — see LICENSES.md */
+const HOUSE_SRC = {"houseBeigeBottomLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAADBQTFRF1Miwx7uh3c6vzcOs1cmwx7qg0sewxLec3s+t2syrx7qdy72g0MaxxLebtKeM4NGvVbfSJwAAAFNJREFUSMdjeAcG7//jAQyjakammjNgcMCJsJozx/CpuQsGV4UJq7l7nQg1d/uJUPN/VM1wU3ObCDUrh2cexAuIUnOXMBhVM4jUvCMMRtWMqsEFADmA/Ftb9HFVAAAAAElFTkSuQmCC", "houseBeigeBottomMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGAgMAAAAMQAoXAAAABGdBTUEAALGPC/xhBQAAAAxQTFRF0MaxxLebtKeM4NGvBtEqkwAAACRJREFUOMtj+I8OPjCMCo0KDXsh4kAoOggYfkKr0MGCUSE8QgBuYdEiZ5FPeQAAAABJRU5ErkJggg==", "houseBeigeBottomRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGCAMAAABG8BK2AAAABGdBTUEAALGPC/xhBQAAADNQTFRF0sew3c6v39CvzcOsxLec1cmw1Miwx7uhx7qg3s+tx7qdybue2syr0MaxxLebtKeM4NGvzM4hhAAAAGFJREFUWMPt1TkOgEAMBEFzn/bu/19LhLQiQVgTEHQ/oDTZWM1W2gwGBgbmWTfN3pZkzF3A9MOyRltyzRghYLaQMBUGBuaXzKFhzl3C8FMfGJekYkISDAzMzRRJMDAwMK9dnskhsMJfZm8AAAAASUVORK5CYII=", "houseBeigeMidLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAADBQTFRF1cmw3c6v0sewx7qgzcOs1Miwx7uhxLec3s+t2syry72gx7qd0MaxtKeMxLeb4NGv+GY3jgAAAEhJREFUSMdjuAsG9//jAQyjakammjNgcJSRsJozh/CpeQcGj1MIq3n3nAg17/qJUPN/VM1wU/OKCDU7R/PyqJrRsm5UzQgv6wAQ/E+MLsd8tQAAAABJRU5ErkJggg==", "houseBeigeMidRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGCAMAAABG8BK2AAAABGdBTUEAALGPC/xhBQAAADNQTFRF0sew39Cv3c6vx7qgzcOsxLec1Miw1cmwx7uh3s+tx7qdybue2syr0MaxtKeMxLeb4NGvDitoFgAAAFtJREFUWMPt1jkOwEAIBEF8ri/M/v+1TpFDNLIcdD+gRMZYr3bnDAYGBubd2FbPFRlzFzDDvE2RK16zRAiYPSRMh4GB+SVzapjrkDD8KRgYGEYbow0GBubL0fYABYUrZoXBWvUAAAAASUVORK5CYII=", "houseBeigeTopLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGCAMAAABG8BK2AAAABGdBTUEAALGPC/xhBQAAADZQTFRF1Miw3c6v0sewx7uhx7qgzcOs1cmwxLec3s+tx7qdy72g2syr0Maxqp6EtKeMxLeb1Mam4NGvrLJ+mAAAAF5JREFUWMPt1jsOgDAMBFFD+AQwOLn/ZWldUViWQGjmAK/dldPXogkMzIvM5evRYB4Y9ckyZDCqY5Ax31TmDMZszWGs5jAdBgbmg8yewmwHAwMDA8Np47TBwMD89rTdqds3lm1opKAAAAAASUVORK5CYII=", "houseBeigeTopMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGAQMAAABL4HDHAAAABGdBTUEAALGPC/xhBQAAAAZQTFRF1Mam4NGvVTUm0wAAABVJREFUKM9jYKAD+A8Ff0ZZoyzqsQCupxlP395/egAAAABJRU5ErkJggg==", "houseBeigeTopRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGCAMAAABG8BK2AAAABGdBTUEAALGPC/xhBQAAADlQTFRF1MiwxLec1cmwzcOsx7uh3c6vx7qg39Cv0sew3s+t2syrybuex7qd0Maxqp6EtKeMxLeb1Mam4NGvIM5kjwAAAF9JREFUWMPt1jkOgEAMBMHlPs2a/f9jSR1bIyDofkDJmafc2a5YgYH5kGnZagxGzkx9sViSWc0EzDKMs8eS13TuAmZzCdNgYGB+yRwaZj8lDH8KBgaG0cZog4GBeXO0PYV4Spa3KTSrAAAAAElFTkSuQmCC", "houseDarkBottomLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAAB5QTFRFfYCQd3qKdnmIgoaVeHuKgISTgIOTdXiHZ2t3g4eWQvjIHgAAAFBJREFUSMdj6ACDzpl4AMOompGpJg0MUoMJq0lLw6emHAwKHQirKS8nRo0llcwZVTOk1JQQoUZ1eOZBvIAoNeWEwaiaQaSmgzAYVTOqBhcAAPJDLRandAehAAAAAElFTkSuQmCC", "houseDarkBottomMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGAgMAAAAMQAoXAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFgIOTdXiHZ2t3g4eWmqecfgAAACRJREFUOMtj+I8OPjCMCo0KDXsh4kAoOggYfkKr0MGCUSE8QgBuYdEiZ5FPeQAAAABJRU5ErkJggg==", "houseDarkBottomRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACFQTFRFd3qKeHuKfYCQdnmId3qJgoaVgISTgIOTdXiHZ2t3g4eWV/NvGgAAAFdJREFUSMdjWIUHrJwJBgyjakbVoIGw9HIwwKemvJygmqWKHB1ggM+cjg6CapYSoWbVqJrhp8aDCDXJRKgZtHmwnDAgSk0HYTCqZhCpmUkYjKoZVYMLAACjftBzQwS0ygAAAABJRU5ErkJggg==", "houseDarkMidLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAAB5QTFRFfYCQd3qKdnmIgoaVeHuKgISTgIOTZ2t3dXiHg4eWubz2nQAAAEVJREFUSMdjKAeDypl4AMOompGpJg0MUoMJq0lLw6emAwwaHQir6eggRo0llcwZVTOk1LQQoUZ1NC+Pqhkt60bVjPCyDgAwx4ESA3jp+AAAAABJRU5ErkJggg==", "houseDarkMidRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACFQTFRFeHuKd3qKfYCQdnmId3qJgoaVgISTgIOTZ2t3dXiHg4eWXwZJLgAAAEtJREFUSMdjWIUHrOgAA4ZRNaNq0EBYejkY4FNTXk5QzVIFyZlggM+cmTMJqllKhJpVo2qGnxpPItQkE6FmNL+Pqhkt60bVDJeyDgDiCCY3Ta0cFAAAAABJRU5ErkJggg==", "houseDarkTopLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACRQTFRFfYCQd3qKdnmIgoaVeHuKgISTgIOTYWVwZ2t3dXiHfICOg4eWVV/l7AAAAFFJREFUSMdjKAeDqlV4AMOoGsrVdIBB9248YNCpSQOD1GDCatLS8KmZCQYTHQirmTmTGDXWVDJnVM2QUjOFCDWqQyl/jaoZLetGy7pRNTQo6wC9T4mLm++jzgAAAABJRU5ErkJggg==", "houseDarkTopMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGAQMAAABL4HDHAAAABGdBTUEAALGPC/xhBQAAAAZQTFRFfICOg4eW6zqYywAAABVJREFUKM9jYKAD+A8Ff0ZZoyzqsQCupxlP395/egAAAABJRU5ErkJggg==", "houseDarkTopRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACdQTFRFfYCQd3qKeHuKdnmId3qJgoaVgISTgIOTYWVwZ2t3dXiHfICOg4eWXa7PCAAAAFZJREFUSMdj2I0H7OgAA4ZRNZSrOYMHnJwJBkNJTVh6ORjgU1NeTlDNUSapVWCAz5xVqwiqOUqEmjOjaoafGi8i1CQToWYo5sFRNaNl3WiZMFrWYSvrAHthMDItKjImAAAAAElFTkSuQmCC", "houseGrayBottomLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACpQTFRFpbu8oLO0q7/An7Kzna+wq76/oLKznrCxqby9qb6/qL6/na6vhZSVrMDB/XCOAwAAAFNJREFUSMdjOAMGZ+/iAQyjakammlVgsHISYTWrVuFTsxsMNgsQVrN7CxFqdscSoebuqJrhpmYbEWoqhmcexAuIUrObMBhVM4jUnCEMRtWMqsEFAFWdt2esveKeAAAAAElFTkSuQmCC", "houseGrayBottomMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGAgMAAAAMQAoXAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFqL6/na6vhZSVrMDBG3MXUAAAACRJREFUOMtj+I8OPjCMCo0KDXsh4kAoOggYfkKr0MGCUSE8QgBuYdEiZ5FPeQAAAABJRU5ErkJggg==", "houseGrayBottomRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACpQTFRFoLO0n7Kzpbu8na+wq76/nrCxqby9n7Gyqb6/q7/AqL6/na6vhZSVrMDBY/pi4gAAAFlJREFUSMdjuIsH3DkDBgyjakbVoIEZXavAAJ+aVasIqrmpIL0bDPCZY72boJoruwmruTuqZvipqSZCTSoRagZtHlxFGBClZjdhMKpmEKk5QxiMqhlVgwsAAGo7t54kXTQZAAAAAElFTkSuQmCC", "houseGrayMidLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACdQTFRFoLO0pbu8n7Kzna+wnrCxoLKzqby9qb6/q7/AqL6/hZSVna6vrMDBbUh/BAAAAEhJREFUSMdjWAUGa87gAQyjakammplgML2CsJqZM/Gp2Q0GmxgJq9m9mQg1u3uIUHNmVM1wU7OVCDVuo3l5VM1oWTeqZoSXdQBkF2hIHyIUsgAAAABJRU5ErkJggg==", "houseGrayMidRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAACpQTFRFna+wn7KzoLO0pbu8q76/nrCxqby9n7Gyqb6/q7/AqL6/hZSVna6vrMDBV/sE3AAAAExJREFUSMdjuIsH3N4NBgyjakbVoIEZXavAAJ+aVasIqrlpJHMGDPCZw3OGoJorZwiruTuqZvipqSFCTSoRakbz+6ia0bJuVM1wKesAbVIL39aU3zIAAAAASUVORK5CYII=", "houseGrayTopLeft": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAADBQTFRFoLO0pbu8q7/An7Kzna+wq76/qby9oLKznrCxqb6/qL6/foyNhZSVna6vo7a3rMDBw1/vaAAAAFVJREFUSMdj2A0G+97hAQyjaihXcwYMzv/HAwadmlVgsHISYTWrVuFTcxcMLjMSVnP3ChFq7sYToeb/qJrhpuY6EWrahlL+GlUzWtaNlnWjamhQ1gEAOqkTUi8hWysAAAAASUVORK5CYII=", "houseGrayTopMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGAQMAAABL4HDHAAAABGdBTUEAALGPC/xhBQAAAAZQTFRFo7a3rMDB0jbQdAAAABVJREFUKM9jYKAD+A8Ff0ZZoyzqsQCupxlP395/egAAAABJRU5ErkJggg==", "houseGrayTopRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGBAMAAACDAP+3AAAABGdBTUEAALGPC/xhBQAAADBQTFRFpbu8n7Kzna+woLO0q76/qby9n7GynrCxq7/Aqb6/qL6/foyNhZSVna6vo7a3rMDBfllOJwAAAFhJREFUSMdjeIcHvN4NBgyjaihX8x8P+HMGDIaSms5Zq8AAn5pVqwiq+cEsexcM8Jmje5egmi93Cav5P6pm+KnJJUJNOBFqhmIeHFUzWtaNlgmjZR22sg4AXr4VnJl57x4AAAAASUVORK5CYII="};
+
+const HOUSE_EXTRA_SRC = {"window": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGCAMAAABG8BK2AAAABGdBTUEAALGPC/xhBQAAANVQTFRFxLabxLeauqyQv7KWvbCVxbWcxbibw7idw7aaxraaw7iaxLeczLuZxLaaxbebxLebw7abxLeaAAAAuN/kscC3u+PowervsM/QscbBvebrtMa/ssW+vbCUuNLPudfWwOnus6+as9nev7KWsruusrWkstjdttzht6qOt97js6yVs7Kftdvguq2RtqmNsdbbsripwbSYu66SuKuPw7aauayQscO8sNLVwuzxs6mQtaiMwrWZsr6zuuHmvOTpwLOXvrGVscnGv+fsvK+TsNXaxLebxO7ztKeMpGDVgwAAABN0Uk5Tj9+/v68fTy+vP29fD89/v++fAM2hRBYAAAHOSURBVFjD7dV5c6IwHIBhdrtVOQv22Ht72ar1KBaVcnrk+P4fqUx18ksUIe3sdGdn8v5JwjMhRNTah7J0xzvZ5jiOoVvtw2nll481G+/ltkzrLUxjY+SL9ba8KH6VPF2WaXwq5vvrLt3taZIXI3ZDhjk+wTiejGh50aRYlN2sZUy3QGhVUx9jw6pmPIzXtK5pgG2rijFkFEqHAfYqGA8HT1SmbrzjaILiR1SuyBcdjVcW4tyr29lyU5IkD8/i4EJwgDFFpX82R2LLxx3HLGGa7g0353lW3Hd9mq02pWk6GCM0TwTHbe4zdsztS2eO7s5DIrbqFVCHc3x7jzEwd/hnaJyRksIUIW5BUWDsMJbLHd0E3YekvPCed4auJTJODIOPKCOHSxG307kjMu6QDT2glJBK54rNHbkCY+bwjuY9Ul3vKxyhhckzrSkbWA5IXdczWE6LZwJ4pHFYy1yM+2z+DcfocH6/rUh9GSxnqAPjsGfqD4hMd2x3IgeYFsNvv0sxGbz0L8AcsYs/iFw/2R2fgfnFLv6RZH7DFxUY+HBmkkwG/zrAwJfzUpJZwQ+ijCGylTGjv8NQxShGMYpRjGIU858zWLYPYd6RYhTzr5kXG3lUe6HCnc0AAAAASUVORK5CYII=", "windowHighMid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGAgMAAAAMQAoXAAAABGdBTUEAALGPC/xhBQAAAAlQTFRFAAAAtKeMxO7zFV+x/gAAAAF0Uk5TAEDm2GYAAAAiSURBVDjLY2AIDY1aBQMrQ0MdGBhGhUaFRoVGhUaFsAkBAEKDV8XlKr1kAAAAAElFTkSuQmCC", "doorWindowTop": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABGCAMAAABG8BK2AAAABGdBTUEAALGPC/xhBQAAASBQTFRFwLOYs6aMu66Sv7KWw7idw7iaxLabxbWcxLaaxLeaxbibxLeazLuZxbebw7aaxLecxraaw7abxLebAAAApY1uuN/kttzhrsjGoXNGp5qBvOTpqq6fr8nHqI5smG1CnWs8wervmnFHnnpSnnRJnG1An3hOq7Sos9nev7KWu66SuayQrJZ3wrWZlWY4ooFcqpJxpopnonpQo4BappR3t97jvebrt6qOvbCUnnlSnGo7lmY4mWg6sqKGnmw8sJ6Br87QstjdwuzxuuHmqKGLmGg5m2o7vrGVtqmNrpp8oH1Xl2c5pIZiwbSYlmk9wLOXw7aauq2RnHVNmmk6n2w8vK+TtaiMv+fsrLuynWs7uKuPsNXalGU4xLebxO7zoG09tKeM53mtzwAAABR0Uk5T7++/ry9vjx/Pn0/fD3+vXz/vvwBP2j+zAAACOUlEQVRYw+2Ua1uiQBSAZyvvgFB7v+/Wdm93y3tmmpqJCghqqTPA//8XO2pxhhYUn6ePvJ+AOfNyzpkL2nkRUKgJNaEm1ISaUBNqQs1zOJGPblMIg0TfE3wysCYWjZMlxPlYAE16kYJ6OKRMGI7pe0vVZoOCuEKTTNGow6O87cvkSKUhKXGJZotmcjq8s1dwV6A5CTE/TUQip307CKO+RiTRU8MJRBuO7ICMCoSkPTRcnPTy9hrkNZL4XyOQgr0eox6JPNckSN9el1HLqetREyVDd0i7K+u6jhkUXS92T9xR6pNnoUmTlsshK9gHRb521fW4XnPNlsRa2sVZfKdpGMaYoWQY5c5spHjl8nCOZrvHWLo0slkaWN6UmjSjP4xHE540EQ027tUPjMt+jjmVMsZd5nCQ5ELDScfwVcedirWC8RnrGaYWGl6FbzI2rNUMOvgLzOml5xoJSvobyELp4DaUlZpp0rBKbaUZzGINLr/CeqlJqhEgGf3SsgJ7fkM6CaqBzpzgSmCN9Q3DPkQ7SISzpN9aa2DIzsS+iHjnirk+c4Wdf2g0Hhg+NTLnrrIU2IM82oRlYpO52J96sM+KbmEzb6IN5/knE5KZTmtv6vV7ho/1bG1afc2kA03eQNCaXSaX6kHO9CBXq15A1C9oDpo4z1DT+2rW9Obm7TvQ7MGSI7jEx8544+DG9PPUMnC2oMcIzgb85rOvxTTvH6A5MNdTUzeXkIW4FZrvyzS5wBpzKaEm1LyQ5tU/oO0P/Y/n5XUAAAAASUVORK5CYII="};
+
 const SPRITES = {};
 for (const k in SPRITE_SRC) {
   const img = new Image();
@@ -931,6 +935,53 @@ for (const k in SPRITE_SRC) {
   SPRITES[k] = img;
 }
 const PED_SPRITES = ["ch_brown_red", "ch_black_blue", "ch_blonde_green", "ch_brown_white"];
+
+/* the house pieces come as a modular kit: build one facade per style once */
+const HOUSE_STYLES = ["houseBeige", "houseDark", "houseGray"];
+const FACADES = {};
+const HOUSE_IMGS = {};
+for (const k in HOUSE_SRC) {
+  const im = new Image();
+  im.src = HOUSE_SRC[k];
+  HOUSE_IMGS[k] = im;
+}
+for (const k in HOUSE_EXTRA_SRC) {
+  const im = new Image();
+  im.src = HOUSE_EXTRA_SRC[k];
+  HOUSE_IMGS[k] = im;
+}
+function buildFacades() {
+  for (const st of HOUSE_STYLES) {
+    if (FACADES[st]) continue;
+    let ready = true;
+    for (const part of ["TopLeft", "TopMid", "TopRight", "MidLeft", "MidRight", "BottomLeft", "BottomMid", "BottomRight"]) {
+      const im = HOUSE_IMGS[st + part];
+      if (!im || !im.complete || !im.width) { ready = false; break; }
+    }
+    if (!ready) return false;
+    const c = document.createElement("canvas");
+    c.width = 210; c.height = 140;
+    const g = c.getContext("2d");
+    const piece = (name, x, y, w, h) => g.drawImage(HOUSE_IMGS[st + name], x, y, w, h);
+    piece("TopLeft", 0, 0, 70, 46);
+    piece("TopMid", 70, 0, 70, 46);
+    piece("TopRight", 140, 0, 70, 46);
+    piece("MidLeft", 0, 46, 105, 48);
+    piece("MidRight", 105, 46, 105, 48);
+    piece("BottomLeft", 0, 94, 70, 46);
+    piece("BottomMid", 70, 94, 70, 46);
+    piece("BottomRight", 140, 94, 70, 46);
+    /* windows and a door, so the wall reads as a building and not a panel */
+    const win = HOUSE_IMGS["window"];
+    if (win && win.complete && win.width) {
+      for (const wx2 of [16, 88, 160]) g.drawImage(win, wx2, 50, 34, 40);
+      const door = HOUSE_IMGS["doorWindowTop"];
+      if (door && door.complete && door.width) g.drawImage(door, 88, 100, 34, 38);
+    }
+    FACADES[st] = c;
+  }
+  return true;
+}
 
 function drawSprite(c, key, x, y, angle, wWorld, hWorld, shadow) {
   const img = SPRITES[key];
@@ -1971,7 +2022,7 @@ function update(dt) {
    RENDER
    ========================================================================== */
 const TILT = 0.74;          /* how much the ground is foreshortened */
-const BLD_H = 46;           /* building height in screen pixels at scale 1 */
+const BLD_H = 78;           /* building height in screen pixels at scale 1 */
 
 let camX = 0, camY = 0, scale = 1;
 
@@ -1992,6 +2043,7 @@ function withEntity(x, y, fn) {
    street side, shop sign on the wall */
 function drawBuildings() {
   const h = BLD_H * scale;
+  buildFacades();
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if (MAP[r][c] !== "1") continue;
@@ -2006,32 +2058,40 @@ function drawBuildings() {
       const east = c < COLS - 1 ? MAP[r][c + 1] : "1";
       const roofY = y0 - h;
 
-      /* wall on the street side */
+      /* wall on the street side: a real facade from the house kit */
       if (south !== "1") {
-        const wg = ctx.createLinearGradient(0, roofY + hpx, 0, y1);
-        wg.addColorStop(0, shade(base, -0.34));
-        wg.addColorStop(1, shade(base, -0.55));
-        ctx.fillStyle = wg;
-        ctx.fillRect(x0, roofY + hpx, wpx + 0.6, h);
-        /* windows on the wall */
-        const rowsN = 2;
-        for (let i = 0; i < rowsN; i++) {
-          for (let k = 0; k < 3; k++) {
-            const lit = hash2(c * 7 + k, r * 5 + i) > 0.42;
-            ctx.fillStyle = lit ? "rgba(255,214,138,.85)" : "rgba(28,26,30,.75)";
-            const ww = wpx * 0.16, wh = h * 0.26;
-            ctx.fillRect(x0 + wpx * (0.12 + k * 0.29), roofY + hpx + h * (0.18 + i * 0.42), ww, wh);
-          }
+        const style = HOUSE_STYLES[ci % HOUSE_STYLES.length];
+        if (FACADES[style]) {
+          ctx.drawImage(FACADES[style], x0, roofY + hpx, wpx + 0.6, h);
+          /* soft shade where the wall meets the pavement */
+          const sg = ctx.createLinearGradient(0, roofY + hpx + h * 0.72, 0, y1);
+          sg.addColorStop(0, "rgba(0,0,0,0)");
+          sg.addColorStop(1, "rgba(0,0,0,.28)");
+          ctx.fillStyle = sg;
+          ctx.fillRect(x0, roofY + hpx + h * 0.72, wpx + 0.6, h * 0.28);
+        } else {
+          const wg = ctx.createLinearGradient(0, roofY + hpx, 0, y1);
+          wg.addColorStop(0, shade(base, -0.34));
+          wg.addColorStop(1, shade(base, -0.55));
+          ctx.fillStyle = wg;
+          ctx.fillRect(x0, roofY + hpx, wpx + 0.6, h);
         }
         /* shop sign */
-        if (hh > 0.55) {
+        if (hh > 0.5) {
           const name = SIGN_NAMES[(ci + c + r) % SIGN_NAMES.length];
+          const signH = Math.max(8, h * 0.24);
+          const signY = roofY + hpx + h * 0.06;
+          ctx.fillStyle = "rgba(0,0,0,.35)";
+          ctx.fillRect(x0 + wpx * 0.10 + 1.5, signY + 2, wpx * 0.80, signH);
           ctx.fillStyle = "#1f6f4a";
-          ctx.fillRect(x0 + wpx * 0.12, roofY + hpx + h * 0.08, wpx * 0.76, h * 0.22);
+          ctx.fillRect(x0 + wpx * 0.10, signY, wpx * 0.80, signH);
+          ctx.strokeStyle = "rgba(255,255,255,.35)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x0 + wpx * 0.10 + 0.5, signY + 0.5, wpx * 0.80 - 1, signH - 1);
           ctx.fillStyle = "#fff6df";
           ctx.font = "700 " + Math.max(7, 11 * scale) + "px Tajawal, Tahoma, Arial, sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText(name, x0 + wpx * 0.5, roofY + hpx + h * 0.19);
+          ctx.fillText(name, x0 + wpx * 0.5, signY + signH * 0.55);
         }
       }
       if (east !== "1") {
