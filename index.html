@@ -6476,7 +6476,7 @@ const ROAD_W = 17;
 
 const THEMES = {
   sunset: {
-    skyTop: 0x3d7ec4, skyBottom: 0xdcd6c8, fog: 0xcfc9bd, fogNear: 130, fogFar: 620,
+    skyTop: 0x3d7ec4, skyBottom: 0xdcd6c8, fog: 0xd3cec2, fogNear: 55, fogFar: 330,
     ground: 0x4b4741, road: 0x3c3b39, curbA: 0xf2f2f2, curbB: 0xd63b3b,
     sun: 0xfff1d6, sunI: 3.15, amb: 0xbcd0ea, ambI: 0.95, exposure: 1.0,
     walls: [0x8f7a63, 0xa3907a, 0x6f6a63, 0x8a6f5a, 0x9c8f7e],
@@ -8886,7 +8886,7 @@ function makeHealthUI() {
   if (document.getElementById("hpWrap")) return;
   const wrap = document.createElement("div");
   wrap.id = "hpWrap";
-  wrap.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:86px;width:180px;height:9px;border-radius:6px;background:rgba(8,10,14,.55);border:1px solid rgba(255,255,255,.22);overflow:hidden;z-index:40;box-shadow:0 2px 8px rgba(0,0,0,.35)";
+  wrap.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:168px;width:132px;height:7px;border-radius:6px;background:rgba(8,10,14,.55);border:1px solid rgba(255,255,255,.22);overflow:hidden;z-index:40;box-shadow:0 2px 8px rgba(0,0,0,.35)";
   const bar = document.createElement("div");
   bar.id = "hpBar";
   bar.style.cssText = "height:100%;width:100%;background:linear-gradient(90deg,#37d67a,#ffd23f);transition:width .18s ease";
@@ -8894,7 +8894,7 @@ function makeHealthUI() {
   document.body.appendChild(wrap);
   const label = document.createElement("div");
   label.id = "hpLabel";
-  label.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:70px;font:600 11px/1 system-ui,sans-serif;color:rgba(255,255,255,.82);letter-spacing:.5px;z-index:40";
+  label.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:155px;font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.82);letter-spacing:.5px;z-index:40";
   label.textContent = "الصحة";
   document.body.appendChild(label);
 }
