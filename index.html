@@ -6676,6 +6676,53 @@ function kerbFace(curve, samples, offset, height) {
   return g;
 }
 
+
+/* paving slabs for the pavement: 2 m grid, joints, tone variation */
+function makePavingTexture(baseHex, seed) {
+  const S = 512;
+  const c = document.createElement("canvas");
+  c.width = S; c.height = S;
+  const g = c.getContext("2d");
+  const rnd = mulberry32(seed);
+  const base = new THREE.Color(baseHex);
+  g.fillStyle = "#" + base.getHexString();
+  g.fillRect(0, 0, S, S);
+  const cells = 4;                    /* 4 slabs across 8 m */
+  const cs = S / cells;
+  for (let y = 0; y < cells; y++) {
+    for (let x = 0; x < cells; x++) {
+      const v = 0.92 + rnd() * 0.16;
+      const col = base.clone().multiplyScalar(v);
+      g.fillStyle = "#" + col.getHexString();
+      g.fillRect(x * cs + 1.5, y * cs + 1.5, cs - 3, cs - 3);
+      /* wear in the middle of the slab */
+      const grd = g.createRadialGradient(x * cs + cs / 2, y * cs + cs / 2, 2, x * cs + cs / 2, y * cs + cs / 2, cs * 0.55);
+      grd.addColorStop(0, "rgba(0,0,0,0.06)");
+      grd.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grd;
+      g.fillRect(x * cs, y * cs, cs, cs);
+    }
+  }
+  /* joints */
+  g.strokeStyle = "rgba(0,0,0,0.28)";
+  g.lineWidth = 3;
+  for (let i = 0; i <= cells; i++) {
+    g.beginPath(); g.moveTo(i * cs, 0); g.lineTo(i * cs, S); g.stroke();
+    g.beginPath(); g.moveTo(0, i * cs); g.lineTo(S, i * cs); g.stroke();
+  }
+  /* grime along the kerb side */
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = "rgba(30,26,20," + (0.02 + rnd() * 0.05).toFixed(3) + ")";
+    const w = 4 + rnd() * 26, h = 2 + rnd() * 10;
+    g.fillRect(rnd() * S, rnd() * S, w, h);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 /* ribbon of road along a curve */
 function ribbon(curve, samples, width, y, offset, uvRepeat) {
   const pos = [], uv = [], idx = [];
@@ -6777,7 +6824,9 @@ function buildWorld(levelIndex) {
   scene.add(road);
 
   /* sidewalk / apron either side */
-  const apronMat = new THREE.MeshStandardMaterial({ color: th.theme === "desert" ? 0xc2a878 : 0x8b8579, roughness: 0.95, side: THREE.DoubleSide });
+  const pavingTex = makePavingTexture(th.theme === "desert" ? 0xc2a878 : 0x9a9488, 31 + levelIndex);
+  pavingTex.repeat.set(1, Math.max(8, Math.round(length / 8)));
+  const apronMat = new THREE.MeshStandardMaterial({ map: pavingTex, color: 0xffffff, roughness: 0.95, side: THREE.DoubleSide });
   for (const side of [-1, 1]) {
     const g = ribbon(curve, SAMPLES, 7.5, 0.12, side * (ROAD_W / 2 + 3.4), 1);
     const m = new THREE.Mesh(g, apronMat);
@@ -7806,20 +7855,73 @@ function makeTukTuk(bodyHex, envTex) {
   const chrome = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 1.0, roughness: 0.3, envMap: envTex || null });
   const lamp = new THREE.MeshStandardMaterial({ color: 0xfff2cc, emissive: 0xffe9a0, emissiveIntensity: 1.6 });
 
-  /* passenger cabin at the back */
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.05, 1.5), paint);
-  cabin.position.set(0, 0.98, -0.45);
+  /* cabin box, kept short so the back of the tuk-tuk is genuinely open */
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.15), paint);
+  cabin.position.set(0, 0.97, -0.28);
   cabin.castShadow = true;
   g.add(cabin);
-  /* canopy roof, a little wider than the cabin */
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.12, 1.72), paint);
-  roof.position.set(0, 1.56, -0.42);
+  /* canopy roof, raised on posts */
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.11, 1.76), paint);
+  roof.position.set(0, 1.64, -0.50);
   roof.castShadow = true;
   g.add(roof);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(1.19, 0.045, 1.79), dark);
+  trim.position.set(0, 1.585, -0.50);
+  g.add(trim);
+  for (const sx of [-0.47, 0.47]) {
+    for (const sz of [-1.14, 0.24]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.18, 0.055), dark);
+      post.position.set(sx, 1.55, sz);
+      g.add(post);
+    }
+  }
+  /* the open rear: corner posts, top rail and floor sill framing the passenger bay */
+  for (const sx of [-0.47, 0.47]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.12, 0.06), paint);
+    post.position.set(sx, 1.05, -1.15);
+    post.castShadow = true;
+    g.add(post);
+  }
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.10, 0.08), paint);
+  topRail.position.set(0, 1.58, -1.15);
+  g.add(topRail);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.14, 0.50), paint);
+  sill.position.set(0, 0.50, -1.00);
+  g.add(sill);
+  const bayFloor = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.05, 0.52), new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.9 }));
+  bayFloor.position.set(0, 0.60, -1.02);
+  g.add(bayFloor);
+  const bayBack = new THREE.Mesh(new THREE.BoxGeometry(0.94, 1.02, 0.04), new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9 }));
+  bayBack.position.set(0, 1.06, -0.86);
+  g.add(bayBack);
+  /* a passenger on the bench, the thing that says "shared tuk-tuk" at a glance */
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.30), new THREE.MeshStandardMaterial({ color: 0x6d3a34, roughness: 0.85 }));
+  bench.position.set(0, 0.70, -0.92);
+  g.add(bench);
+  const torsoMat = new THREE.MeshStandardMaterial({ color: 0x3a4a6b, roughness: 0.85 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xb98b63, roughness: 0.75 });
+  for (const sx of [-0.24, 0.24]) {
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.44, 0.24), torsoMat);
+    torso.position.set(sx, 0.98, -0.94);
+    torso.castShadow = true;
+    g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), skinMat);
+    head.position.set(sx, 1.28, -0.94);
+    g.add(head);
+  }
+  const step = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.06, 0.24), dark);
+  step.position.set(0, 0.42, -1.24);
+  g.add(step);
+  const rearLampMat = new THREE.MeshStandardMaterial({ color: 0xd23b2a, emissive: 0xc0301f, emissiveIntensity: 0.7, roughness: 0.5 });
+  for (const sx of [-0.44, 0.44]) {
+    const rl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.05), rearLampMat);
+    rl.position.set(sx, 0.78, -1.18);
+    g.add(rl);
+  }
   /* open side windows: dark panels inset */
-  for (const sx of [-0.62, 0.62]) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.52, 1.1), glass);
-    win.position.set(sx, 1.14, -0.45);
+  for (const sx of [-0.52, 0.52]) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.52, 1.0), glass);
+    win.position.set(sx, 1.14, -0.30);
     g.add(win);
   }
   /* scooter nose with the single front wheel */
@@ -7840,10 +7942,6 @@ function makeTukTuk(bodyHex, envTex) {
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.08), lamp);
   head.position.set(0, 0.92, 1.36);
   g.add(head);
-  /* cargo rack behind */
-  const rack = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.5), dark);
-  rack.position.set(0, 1.34, -1.28);
-  g.add(rack);
 
   /* wheels: one front, two rear */
   const wheelGeo = new THREE.CylinderGeometry(0.30, 0.30, 0.16, 14);
@@ -7861,8 +7959,22 @@ function makeTukTuk(bodyHex, envTex) {
     wheels.push(w);
   };
   addWheel(0, 1.02);
-  addWheel(-0.56, -0.72);
-  addWheel(0.56, -0.72);
+  addWheel(-0.62, -0.72);
+  addWheel(0.62, -0.72);
+  for (const sx of [-0.62, 0.62]) {
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, 0.78), paint);
+    guard.position.set(sx, 0.62, -0.72);
+    guard.castShadow = true;
+    g.add(guard);
+  }
+  /* plate and exhaust, the small things that sell the back of a tuk-tuk */
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.6 }));
+  plate.position.set(0, 0.58, -1.245);
+  g.add(plate);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.26, 8), dark);
+  pipe.rotation.x = Math.PI / 2;
+  pipe.position.set(0.34, 0.36, -1.16);
+  g.add(pipe);
 
   /* soft contact shadow */
   const shadowC = document.createElement("canvas");
@@ -8609,6 +8721,59 @@ app.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.4, 1400);
 const pmrem = new THREE.PMREMGenerator(renderer);
 
+/* a boxy Egyptian minibus: tall body, sliding door, roof rack, striped bumpers */
+function makeMicrobus(bodyHex, envTex) {
+  const g = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.55, metalness: 0.15 });
+  const stripe = new THREE.MeshStandardMaterial({ color: 0x2f6fb2, roughness: 0.5, metalness: 0.2 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x24303c, roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.85 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.8 });
+  const W = 2.0, H = 2.25, L = 4.9;
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(W, H * 0.78, L), body);
+  shell.position.y = 0.62 + H * 0.39;
+  shell.castShadow = true; shell.receiveShadow = true;
+  g.add(shell);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.34, L * 0.99), stripe);
+  band.position.y = 1.28;
+  g.add(band);
+  /* windscreen + side glass */
+  const ws = new THREE.Mesh(new THREE.BoxGeometry(W - 0.22, 0.86, 0.06), glass);
+  ws.position.set(0, 1.86, L / 2 - 0.02);
+  g.add(ws);
+  for (const side of [-1, 1]) {
+    const sg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.78, L * 0.62), glass);
+    sg.position.set(side * (W / 2 + 0.01), 1.9, -0.15);
+    g.add(sg);
+  }
+  /* roof rack */
+  const rack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.08, L * 0.5), dark);
+  rack.position.set(0, 2.28, -0.2);
+  g.add(rack);
+  /* bumpers */
+  for (const z of [L / 2 - 0.05, -L / 2 + 0.05]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, 0.22, 0.16), dark);
+    b.position.set(0, 0.52, z);
+    g.add(b);
+  }
+  /* wheels */
+  const wheels = [];
+  const wg = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12);
+  for (const sx of [-1, 1]) {
+    for (const sz of [1, -1]) {
+      const w = new THREE.Mesh(wg, dark);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(sx * (W / 2 - 0.06), 0.36, sz * (L / 2 - 0.95));
+      w.castShadow = true;
+      g.add(w);
+      wheels.push(w);
+    }
+  }
+  g.userData.wheels = wheels;
+  return g;
+}
+
+const TRAFFIC_MODELS = ["sedan-sports", "hatchback-sports", "suv-luxury"];
+
 const state = {
   mode: "menu",
   levelIndex: 0,
@@ -8988,17 +9153,42 @@ function startRace() {
   state.cars = cars;
   state.player = cars[0];
 
-  /* traffic: tuk-tuks weaving slowly, bicycles at the kerb */
+  /* traffic: tuk-tuks, a microbus and ordinary cars weaving down the street */
   state.traffic = [];
-  const tukColors = [0x1f8f5a, 0xc0392b, 0x2b6cb0];
-  for (let i = 0; i < 4; i++) {
+  const tukColors = [0x1f8f5a, 0xc0392b, 0x2b6cb0, 0xd6a12b];
+  for (let i = 0; i < 5; i++) {
     const mesh = makeTukTuk(tukColors[i % tukColors.length], state.envTex);
     world.scene.add(mesh);
     state.traffic.push({
       mesh,
-      u: (0.12 + i * 0.23) % 1,
-      speed: 5.5 + Math.random() * 2.5,
-      lane: (i % 2 === 0 ? 1 : -1) * (3.0 + Math.random() * 2.2),
+      u: (0.08 + i * 0.17) % 1,
+      speed: 5.0 + Math.random() * 2.6,
+      lane: (i % 2 === 0 ? 1 : -1) * (3.4 + Math.random() * 1.8),
+      wobble: Math.random() * 6.28,
+    });
+  }
+  /* microbus: the white-and-blue minibus that owns every Egyptian street */
+  for (let i = 0; i < 2; i++) {
+    const mesh = makeMicrobus(i === 0 ? 0xf2f0ea : 0xdfe6ee, state.envTex);
+    world.scene.add(mesh);
+    state.traffic.push({
+      mesh,
+      u: (0.34 + i * 0.31) % 1,
+      speed: 6.4 + Math.random() * 2.0,
+      lane: (i % 2 === 0 ? -1 : 1) * (2.2 + Math.random() * 1.2),
+      wobble: Math.random() * 6.28,
+    });
+  }
+  /* ordinary traffic cars, using the same light models as the rivals */
+  for (let i = 0; i < 3; i++) {
+    const colour = [0x8c8f96, 0x2f4f7a, 0x6b3a2e][i % 3];
+    const mesh = (state.modelsReady && makeModelCar(TRAFFIC_MODELS[i % TRAFFIC_MODELS.length], state.envTex)) || makeCarMesh(colour, 0x1b1d22, state.envTex);
+    world.scene.add(mesh);
+    state.traffic.push({
+      mesh,
+      u: (0.52 + i * 0.13) % 1,
+      speed: 8.0 + Math.random() * 3.0,
+      lane: (i % 2 === 0 ? 1 : -1) * (4.6 + Math.random() * 1.4),
       wobble: Math.random() * 6.28,
     });
   }
