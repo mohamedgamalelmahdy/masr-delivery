@@ -1,0 +1,13 @@
+{
+  "appId": "com.masr.streetracing",
+  "appName": "سباق القاهرة",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
