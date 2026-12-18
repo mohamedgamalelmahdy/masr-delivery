@@ -213,7 +213,7 @@
    ========================================================================== */
 "use strict";
 
-const BUILD = "cairo-delivery-1.3";
+const BUILD = "cairo-delivery-1.4";
 const TILE = 80;
 
 /* map legend: 0 = road, 1 = building, 2 = sidewalk, 3 = grass */
@@ -853,33 +853,33 @@ function drawKosharyCart(x, y) {
   wx.beginPath(); wx.arc(x + 12, y + 11, 4, 0, TAU); wx.fill();
 }
 
-function drawPalm(x, y, scale) {
+function drawPalm(c, x, y, scale) {
   const k = scale || 1;
-  wx.save();
-  wx.translate(x, y);
-  wx.scale(k, k);
-  wx.fillStyle = "rgba(0,0,0,.28)";
-  wx.beginPath(); wx.ellipse(9, 11, 16, 7, 0, 0, TAU); wx.fill();
+  c.save();
+  c.translate(x, y);
+  c.scale(k, k);
+  c.fillStyle = "rgba(20,40,20,.18)";
+  c.beginPath(); c.ellipse(9, 11, 15, 6, 0, 0, TAU); c.fill();
   /* trunk */
-  wx.strokeStyle = "#8a6742"; wx.lineWidth = 5; wx.lineCap = "round";
-  wx.beginPath(); wx.moveTo(0, 9); wx.lineTo(-3, -4); wx.stroke();
-  wx.strokeStyle = "#a07a4e"; wx.lineWidth = 2;
-  wx.beginPath(); wx.moveTo(1, 8); wx.lineTo(-1, -3); wx.stroke();
+  c.strokeStyle = "#8a6742"; c.lineWidth = 5; c.lineCap = "round";
+  c.beginPath(); c.moveTo(0, 9); c.lineTo(-3, -4); c.stroke();
+  c.strokeStyle = "#a07a4e"; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(1, 8); c.lineTo(-1, -3); c.stroke();
   /* fronds */
   const leaves = 9;
   for (let i = 0; i < leaves; i++) {
     const a = (i / leaves) * TAU + 0.35;
-    wx.strokeStyle = i % 2 ? "#2e7a3a" : "#4aa049";
-    wx.lineWidth = 3.4;
-    wx.beginPath();
-    wx.moveTo(-3, -6);
-    wx.quadraticCurveTo(-3 + Math.cos(a) * 14, -6 + Math.sin(a) * 14,
+    c.strokeStyle = i % 2 ? "#2e7a3a" : "#4aa049";
+    c.lineWidth = 3.4;
+    c.beginPath();
+    c.moveTo(-3, -6);
+    c.quadraticCurveTo(-3 + Math.cos(a) * 14, -6 + Math.sin(a) * 14,
       -3 + Math.cos(a) * 23, -6 + Math.sin(a) * 23);
-    wx.stroke();
+    c.stroke();
   }
-  wx.fillStyle = "#59b356";
-  wx.beginPath(); wx.arc(-3, -6, 5, 0, TAU); wx.fill();
-  wx.restore();
+  c.fillStyle = "#59b356";
+  c.beginPath(); c.arc(-3, -6, 5, 0, TAU); c.fill();
+  c.restore();
 }
 
 function drawBush(x, y) {
@@ -1866,6 +1866,14 @@ function drawBuildings() {
       ctx.strokeStyle = "rgba(0,0,0,.22)";
       ctx.lineWidth = Math.max(1, 1.4 * scale);
       ctx.strokeRect(x0 + 0.5, roofY + 0.5, wpx, hpx);
+      /* roof tiling, faint, so the slab is not one flat colour */
+      ctx.strokeStyle = "rgba(0,0,0,.07)";
+      ctx.lineWidth = 1;
+      for (let gy = roofY + hpx / 4; gy < roofY + hpx; gy += hpx / 4) {
+        ctx.beginPath(); ctx.moveTo(x0 + 2, gy); ctx.lineTo(x1 - 2, gy); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,.06)";
+      ctx.beginPath(); ctx.moveTo(x0 + 2, roofY + 2); ctx.lineTo(x1 - 2, roofY + 2); ctx.stroke();
 
       /* roof furniture */
       if (hh > 0.45) {
@@ -1925,10 +1933,10 @@ function render() {
       if (MAP[r][c] !== "3") continue;
       const h = hash2(c * 13 + 5, r * 7 + 2);
       const wx0 = c * TILE + 26 + h * 12, wy0 = r * TILE + 30 + hash2(c, r + 4) * 16;
-      withEntity(wx0, wy0, () => drawPalm(wx0, wy0, 1.15));
+      withEntity(wx0, wy0, () => drawPalm(ctx, wx0, wy0, 1.15));
       if (h > 0.45) {
         const wx1 = c * TILE + 54 + h * 10, wy1 = r * TILE + 52 + hash2(c + 2, r) * 14;
-        withEntity(wx1, wy1, () => drawPalm(wx1, wy1, 0.95));
+        withEntity(wx1, wy1, () => drawPalm(ctx, wx1, wy1, 0.95));
       }
     }
   }
