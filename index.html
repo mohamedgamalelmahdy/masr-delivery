@@ -7834,6 +7834,44 @@ function makeModelCar(modelName, envTex, tint) {
   blob.position.y = 0.03;
   g.add(blob);
 
+  /* ---- rear closure kit: DISABLED. It closed the aperture but read as a slab
+     bolted on the back, so rivals now use a closed body instead (makeSaloonFromGLB). */
+  if (false) {
+    const rb = new THREE.Box3().setFromObject(holder);
+    const w = rb.max.x - rb.min.x, h = rb.max.y - rb.min.y;
+    const rearZ = rb.min.z;
+    let paintCol = null, best = -1;
+    holder.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.color) return;
+      const n = o.geometry && o.geometry.attributes && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
+      const m = o.material.color.getHSL({});
+      if (n > best && m.l > 0.06 && m.s > 0.05) { best = n; paintCol = o.material.color.clone(); }
+    });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: paintCol || 0x9aa0a8, metalness: 0.45, roughness: 0.42, envMap: envTex || null, envMapIntensity: 0.9 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0d1620, metalness: 0.5, roughness: 0.1, envMap: envTex || null, envMapIntensity: 1.1 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.8 });
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0xc0261c, emissive: 0xb01d15, emissiveIntensity: 0.9, roughness: 0.4 });
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xe6e6de, roughness: 0.6 });
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.90, h * 0.26, 0.07), bodyMat);
+    panel.position.set(0, rb.min.y + h * 0.34, rearZ + 0.02);
+    g.add(panel);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, h * 0.16, 0.05), glassMat);
+    win.position.set(0, rb.min.y + h * 0.56, rearZ + 0.03);
+    g.add(win);
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(w * 0.99, h * 0.12, 0.13), darkMat);
+    bumper.position.set(0, rb.min.y + h * 0.16, rearZ - 0.03);
+    g.add(bumper);
+    for (const sx of [-1, 1]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(w * 0.17, h * 0.07, 0.05), lampMat);
+      lamp.position.set(sx * w * 0.33, rb.min.y + h * 0.40, rearZ - 0.02);
+      g.add(lamp);
+    }
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(w * 0.22, h * 0.06, 0.03), plateMat);
+    plate.position.set(0, rb.min.y + h * 0.24, rearZ - 0.05);
+    g.add(plate);
+    panel.castShadow = true; bumper.castShadow = true;
+  }
+
   g.userData = { modelWheels: wheels, beams, marker };
   return g;
 }
@@ -8906,7 +8944,7 @@ function readKeys(dt) {
 }
 
 /* ---------------- race setup ---------------- */
-const RIVAL_COLORS = [0x2f6fff, 0xe8b93c, 0x22c07a, 0xb04ad0];
+const RIVAL_COLORS = [0x2b3f5c, 0x4a4e55, 0xd8d6cf, 0x6e2b28];   /* navy, graphite, white, dark red */
 const RIVAL_NAMES = ["سامي", "كريم", "نور", "تامر"];
 const RIVAL_MODELS = ["race", "hatchback-sports", "suv-luxury", "sedan"];
 state.selected = "cerato";
@@ -9131,7 +9169,11 @@ function startRace() {
     let mesh;
     if (isPlayer && spec.kind === "tuktuk") mesh = makeTukTuk(0x1f8f5a, state.envTex);
     else if (isPlayer && MODELS.saloon) mesh = makeSaloonFromGLB(state.envTex, spec.paint || color) || makeCarMesh(color, 0x111318, state.envTex);
-    else mesh = (state.modelsReady ? makeModelCar(modelName, state.envTex) : null) || makeCarMesh(color, 0x111318, state.envTex);
+    /* rivals ride closed bodies: the open-cockpit "race" model read as a
+       see-through shell from behind, which is the view the player lives with */
+    else mesh = (MODELS.saloon ? makeSaloonFromGLB(state.envTex, color) : null)
+      || (state.modelsReady ? makeModelCar(modelName, state.envTex) : null)
+      || makeCarMesh(color, 0x111318, state.envTex);
     world.scene.add(mesh);
     const r = new Racer(world, mesh, {
       isPlayer,
