@@ -8192,6 +8192,7 @@ function buildCrowd(world, count) {
   const arms = mk(armGeo, count * 2);
 
   const people = [];
+  const cluster = { x: 0, z: 0, left: 0 };
   const P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
 
@@ -8205,15 +8206,30 @@ function buildCrowd(world, count) {
     const off = jaywalk
       ? side * (0.8 + rnd() * (world.roadWidth / 2 - 2.0))
       : side * (world.roadWidth / 2 + 2.6 + rnd() * 5.2);
-    const mode = rnd() < 0.45 ? "walk" : (rnd() < 0.6 ? "watch" : "stand");
+    /* people gather in knots on the kerb, the way a Cairene street actually looks */
+    let px = P.x + N.x * off, pz = P.z + N.z * off;
+    let heading = Math.atan2(T.x, T.z) + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.7;
+    let inKnot = false;
+    if (cluster.left > 0 && !jaywalk) {
+      const ang = rnd() * 6.28, rad = 0.65 + rnd() * 1.15;
+      px = cluster.x + Math.cos(ang) * rad;
+      pz = cluster.z + Math.sin(ang) * rad;
+      heading = Math.atan2(cluster.x - px, cluster.z - pz);
+      cluster.left--;
+      inKnot = true;
+    } else {
+      cluster.x = px; cluster.z = pz;
+      cluster.left = rnd() < 0.55 ? 1 + Math.floor(rnd() * 3) : 0;
+    }
+    const mode = inKnot ? (rnd() < 0.3 ? "watch" : "stand") : (rnd() < 0.45 ? "walk" : (rnd() < 0.6 ? "watch" : "stand"));
     const dressC = new THREE.Color(DRESS[Math.floor(rnd() * DRESS.length)]);
     const scarf = rnd() < 0.62;
     const p = {
       u, side, off, mode, jaywalk,
-      x: P.x + N.x * off,
-      z: P.z + N.z * off,
+      x: px,
+      z: pz,
       baseX: 0, baseZ: 0,
-      heading: Math.atan2(T.x, T.z) + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.7,
+      heading,
       phase: rnd() * 6.28,
       walkSpeed: 0.5 + rnd() * 0.7,
       height: 0.94 + rnd() * 0.16,
@@ -9247,7 +9263,7 @@ function startRace() {
   }
 
   /* crowd */
-  const crowd = buildCrowd(world, 74);
+  const crowd = buildCrowd(world, 104);
   world.scene.add(crowd.group);
   state.crowd = crowd;
 
