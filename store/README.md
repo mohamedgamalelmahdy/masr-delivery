@@ -10,6 +10,7 @@ Everything the Play Console asks for, ready to upload.
 | Short + full description (AR) | `listing-ar.md` | short <= 80 chars, full <= 4000 |
 | Short + full description (EN) | `listing-en.md` | same limits |
 | Content rating answers | `content-rating.md` | IARC questionnaire crib sheet |
+| Data safety answers | `data-safety.md` | Play Console Data safety section: no collection, no sharing, local-only saves |
 | Privacy policy | `privacy.html` | publish at the same host as the game |
 
 ## Still to produce
@@ -20,6 +21,7 @@ Everything the Play Console asks for, ready to upload.
 - **Icon at other densities** (48/72/96/144/192) for the APK itself; the store
   only needs the 512.
 - **Screenshots for 7-inch and 10-inch tablets** if tablet support is claimed.
+- **Refresh the phone screenshots.** The three in `shots/` predate the traffic, the crowd knots and the closed-body rivals, so they no longer show what the player sees.
 
 ## Rebuilding the graphics
 The icon and feature graphic are drawn programmatically; ask the build agent for
