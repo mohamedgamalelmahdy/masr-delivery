@@ -8912,11 +8912,11 @@ try {
     state.unlocked = Math.max(1, Math.min(LEVELS.length, o.unlocked || 1));
     state.best = o.best || {};
     if (o.selected) state.selected = o.selected;
-    if (o.quality) state.quality = o.quality;
+    if (o.quality && o.qualityUserSet) { state.quality = o.quality; state.qualityUserSet = true; }
   }
 } catch (e) {}
 function saveProgress() {
-  try { localStorage.setItem("cairoRace3d", JSON.stringify({ unlocked: state.unlocked, best: state.best, selected: state.selected, quality: state.quality, settings: state.settings })); } catch (e) {}
+  try { localStorage.setItem("cairoRace3d", JSON.stringify({ unlocked: state.unlocked, best: state.best, selected: state.selected, quality: state.quality, qualityUserSet: !!state.qualityUserSet, settings: state.settings })); } catch (e) {}
 }
 
 /* ---------------- level select UI ---------------- */
@@ -8952,16 +8952,40 @@ function fmtTime(t) {
 
 /* ---------------- quality ---------------- */
 const QUALITY = {
-  high: { pixelRatio: 2, shadow: 2048, shadows: true, label: "عالية" },
-  mid: { pixelRatio: 1.5, shadow: 1024, shadows: true, label: "متوسطة" },
-  low: { pixelRatio: 1, shadow: 0, shadows: false, label: "منخفضة" },
+  high: { pixelRatio: 1.5, shadow: 2048, shadows: true, far: 900, fogFar: 430, crowd: 104, tuktuk: 5, bus: 2, car: 3, label: "عالية" },
+  mid: { pixelRatio: 1.15, shadow: 1024, shadows: true, far: 620, fogFar: 355, crowd: 74, tuktuk: 4, bus: 1, car: 2, label: "متوسطة" },
+  low: { pixelRatio: 1.0, shadow: 0, shadows: false, far: 430, fogFar: 285, crowd: 46, tuktuk: 3, bus: 1, car: 2, label: "منخفضة" },
 };
-function applyQuality(q) {
-  const spec = QUALITY[q] || QUALITY.high;
+
+/* pick a starting preset for the phone in his hand: weak GPUs, little memory
+   or few cores start at the bottom, where the frame budget actually fits */
+function detectQuality() {
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 0;
+    const weak = /Adreno (4|5|6[0-2])\b|Mali-[GT][0-9]|Mali-4|PowerVR|SwiftShader|VideoCore|Intel\(R\) HD/i.test(gpu);
+    const strong = /Apple GPU|Adreno (7|8)|Mali-G[7-9]|GeForce|Radeon|Arc/i.test(gpu);
+    if (weak || (mem && mem <= 3) || cores <= 4) return "low";
+    if (strong && cores >= 6) return "high";
+    return "mid";
+  } catch (e) {
+    return "mid";
+  }
+}
+
+function applyQuality(q, byUser) {
+  const spec = QUALITY[q] || QUALITY.low;
   state.quality = q;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, spec.pixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = spec.shadows;
+  camera.far = spec.far;
+  camera.updateProjectionMatrix();
+  if (state.world && state.world.scene && state.world.scene.fog) state.world.scene.fog.far = spec.fogFar;
+  if (byUser) state.qualityUserSet = true;
   if (state.world && state.world.sun) {
     const sun = state.world.sun;
     sun.castShadow = spec.shadows;
@@ -8974,7 +8998,7 @@ function applyQuality(q) {
   saveProgress();
 }
 document.querySelectorAll(".qbtn").forEach((b) => {
-  b.addEventListener("click", (e) => { e.stopPropagation(); applyQuality(b.dataset.q); });
+  b.addEventListener("click", (e) => { e.stopPropagation(); applyQuality(b.dataset.q, true); });
 });
 
 /* ---------------- input ---------------- */
@@ -9011,11 +9035,16 @@ function readKeys(dt) {
 }
 
 /* ---------------- race setup ---------------- */
+const sndPlayer = { x: 0, y: 0, angle: 0 };
+const sndRivals = [];
+const sndCrowd = [];
+
 const RIVAL_COLORS = [0x2b3f5c, 0x4a4e55, 0xd8d6cf, 0x6e2b28];   /* navy, graphite, white, dark red */
 const RIVAL_NAMES = ["سامي", "كريم", "نور", "تامر"];
 const RIVAL_MODELS = ["race", "hatchback-sports", "suv-luxury", "sedan"];
 state.selected = "cerato";
 state.quality = "high";
+state.qualityUserSet = false;
 state.garage = null;
 
 function clearScene() {
@@ -9265,7 +9294,8 @@ function startRace() {
   /* traffic: tuk-tuks, a microbus and ordinary cars weaving down the street */
   state.traffic = [];
   const tukColors = [0x1f8f5a, 0xc0392b, 0x2b6cb0, 0xd6a12b];
-  for (let i = 0; i < 5; i++) {
+  const QS = QUALITY[state.quality] || QUALITY.low;
+  for (let i = 0; i < QS.tuktuk; i++) {
     const mesh = makeTukTuk(tukColors[i % tukColors.length], state.envTex);
     world.scene.add(mesh);
     state.traffic.push({
@@ -9277,7 +9307,7 @@ function startRace() {
     });
   }
   /* microbus: the white-and-blue minibus that owns every Egyptian street */
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < QS.bus; i++) {
     const mesh = makeMicrobus(i === 0 ? 0xf2f0ea : 0xdfe6ee, state.envTex);
     world.scene.add(mesh);
     state.traffic.push({
@@ -9289,7 +9319,7 @@ function startRace() {
     });
   }
   /* ordinary traffic cars, using the same light models as the rivals */
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < QS.car; i++) {
     const colour = [0x8c8f96, 0x2f4f7a, 0x6b3a2e][i % 3];
     const mesh = (state.modelsReady && makeModelCar(TRAFFIC_MODELS[i % TRAFFIC_MODELS.length], state.envTex)) || makeCarMesh(colour, 0x1b1d22, state.envTex);
     world.scene.add(mesh);
@@ -9314,7 +9344,7 @@ function startRace() {
   }
 
   /* crowd */
-  const crowd = buildCrowd(world, 104);
+  const crowd = buildCrowd(world, (QUALITY[state.quality] || QUALITY.low).crowd);
   world.scene.add(crowd.group);
   state.crowd = crowd;
 
@@ -9632,18 +9662,31 @@ function frame(now) {
       const p = state.player;
       const speedRatio = Math.min(1, Math.abs(p.speed) / MAX_SPEED);
       Snd.engine(speedRatio, input.gas, Math.abs(p.speed) > 0.5, p.slip);
-      Snd.street(
-        dt,
-        { x: p.pos.x, y: p.pos.z, angle: p.heading },
-        state.cars.filter((c) => !c.isPlayer).map((c) => ({ x: c.pos.x, y: c.pos.z, speed: Math.abs(c.speed) * 3.2 })),
-        state.crowd ? state.crowd.people.map((q) => ({ x: q.x, y: q.z })) : []
-      );
+      sndPlayer.x = p.pos.x; sndPlayer.y = p.pos.z; sndPlayer.angle = p.heading;
+      let ri = 0;
+      for (let ci2 = 0; ci2 < state.cars.length; ci2++) {
+        const c = state.cars[ci2];
+        if (c.isPlayer) continue;
+        const o = sndRivals[ri] || (sndRivals[ri] = { x: 0, y: 0, speed: 0 });
+        o.x = c.pos.x; o.y = c.pos.z; o.speed = Math.abs(c.speed) * 3.2; ri++;
+      }
+      sndRivals.length = ri;
+      let wi = 0;
+      if (state.crowd) {
+        const ppl = state.crowd.people;
+        for (let ci3 = 0; ci3 < ppl.length; ci3++) {
+          const o = sndCrowd[wi] || (sndCrowd[wi] = { x: 0, y: 0 });
+          o.x = ppl[ci3].x; o.y = ppl[ci3].z; wi++;
+        }
+      }
+      sndCrowd.length = wi;
+      Snd.street(dt, sndPlayer, sndRivals, sndCrowd);
     }
     if (state.crowd) state.crowd.update(dt, state.cars);
     state.cullTick = (state.cullTick || 0) + 1;
     if (state.cullTick % 8 === 0 && state.world && state.world.farBuildings) {
       const px = state.player.pos.x, pz = state.player.pos.z;
-      const far2 = 210 * 210;
+      const far2 = (state.quality === "low" ? 130 : state.quality === "mid" ? 170 : 210) ** 2;
       for (const b of state.world.farBuildings) {
         const dx = b.x - px, dz = b.z - pz;
         b.obj.visible = (dx * dx + dz * dz) < far2;
@@ -9749,7 +9792,8 @@ let saloonDone = false, modelsDone = false, assetsDone = false, booted = false;
 function maybeBoot() {
   if (booted || !saloonDone || !modelsDone || !assetsDone) return;
   booted = true;
-  applyQuality(state.quality);
+  if (!state.qualityUserSet) state.quality = detectQuality();
+applyQuality(state.quality);
   startRace();
   applyQuality(state.quality);
   state.countdown = 999;
