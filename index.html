@@ -165,6 +165,7 @@
   .statrow{display:flex;gap:10px;font-size:14px;opacity:.9;}
   .statrow b{color:#fff;}
   body.menu #hud, body.menu #controls{opacity:0;pointer-events:none;}
+  body.over #hud, body.over #controls{opacity:0;pointer-events:none;transition:opacity .25s;}
   body.menu #hud, body.menu #controls{transition:opacity .3s;}
   #toast{
     position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);
@@ -228,7 +229,7 @@
    ========================================================================== */
 "use strict";
 
-const BUILD = "cairo-delivery-1.1";
+const BUILD = "cairo-delivery-1.2";
 const TILE = 80;
 
 /* map legend: 0 = road, 1 = building, 2 = sidewalk, 3 = grass */
@@ -1507,6 +1508,9 @@ const G = {
   cam: { x: 200, y: 480, scale: 1.4 },
   lastHit: 0,
   missionStart: null,
+  tripDist: 0,
+  lastX: 0,
+  lastY: 0,
   shake: 0,
 };
 
@@ -1612,6 +1616,8 @@ function startGame() {
   G.dropIdx = 0;
   G.shake = 0;
   G.player = new Car(200, 480, "#d9482f", "عربية التوصيل", 340, 215, 2.75);
+  G.tripDist = 0;
+  G.lastX = G.player.x; G.lastY = G.player.y;
   G.cam.x = G.player.x; G.cam.y = G.player.y;
   skx.clearRect(0, 0, WORLD_W, WORLD_H);
   sparks.items.length = 0; smoke.items.length = 0;
@@ -1621,6 +1627,7 @@ function startGame() {
   hud.start.classList.add("hidden");
   hud.over.classList.add("hidden");
   document.body.classList.remove("menu");
+  document.body.classList.remove("over");
   hud.money.textContent = "0";
   if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(() => {});
@@ -1631,13 +1638,14 @@ function endGame() {
   G.state = "over";
   hud.finalMoney.textContent = G.money;
   hud.finalDrops.textContent = G.drops;
-  hud.finalBest.textContent = Math.round(G.best);
+  hud.finalBest.textContent = G.drops > 0 && G.best > 0 ? Math.round(G.best) : "—";
   hud.finalComment.textContent =
     G.money >= 300 ? "أسطى توصيل بجد. القاهرة كلها عارفة اسمك." :
     G.money >= 150 ? "شغل نظيف، بس لسه في وقت تتعبأ." :
     G.money > 0 ? "مش وحش، بس القاهرة زحمة وعايزة سواق صبور." :
     "مفيش ولا توصيلة؟ يلا نجرب تاني.";
   hud.over.classList.remove("hidden");
+  document.body.classList.add("over");
   Snd.engine(0, false, false);
   Snd.tone(330, 0.4, "sine", 0.14, 0);
   Snd.tone(247, 0.5, "sine", 0.13, 0.16);
@@ -1659,6 +1667,10 @@ function update(dt) {
 
     const p = G.player;
     const hit = p.update(dt, input);
+    if (G.mission && G.mission.picked) {
+      G.tripDist += Math.hypot(p.x - G.lastX, p.y - G.lastY);
+    }
+    G.lastX = p.x; G.lastY = p.y;
     if (hit && G.t - G.lastHit > 0.25) { Snd.crash(); G.shake = 8; G.lastHit = G.t; }
 
     /* exhaust + dust */
@@ -1703,11 +1715,12 @@ function update(dt) {
         hud.who.textContent = "التسليم";
         hud.missionText.textContent = "وصّله لـ " + m.dropoff.label + " — العلامة الذهبية.";
         G.missionStart = { x: p.x, y: p.y };
+        G.tripDist = 0;
       } else if (m.picked && d < 72 && Math.abs(p.speed) < 45) {
         G.money += m.reward;
         G.drops++;
-        const trip = Math.hypot(p.x - G.missionStart.x, p.y - G.missionStart.y);
-        G.best = Math.max(G.best, trip);
+        G.best = Math.max(G.best, G.tripDist);
+        G.tripDist = 0;
         hud.money.textContent = G.money;
         Snd.pay();
         toast("+" + m.reward + " جنيه");
