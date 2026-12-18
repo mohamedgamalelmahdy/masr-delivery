@@ -195,9 +195,7 @@
 
 <div id="loading"><div class="spin"></div><div>بيتحمّل المدينة…</div></div>
 
-<script type="importmap">
-{"imports":{"three":"./three.module.js"}}
-</script>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -6183,6 +6181,7 @@ function addPrimitiveAttributes( geometry, primitiveDef, parser ) {
 return { GLTFLoader };
 
 })();
+window.__GLTFLoader = GLTFLoader;
 /* ---- snd.js ---- */
 const Snd = {
   ac: null, master: null, engOsc: null, engGain: null, engFilter: null,
@@ -6411,6 +6410,63 @@ const Snd = {
   },
 };
 
+/* ---- assets.js ---- */
+/* ==========================================================================
+   ASSETS — licensed CC0 models (tevy.dev), loaded lazily with their decoders
+   ========================================================================== */
+const ASSET_FILES = {
+  apartment: "assets/apartment-block.glb",
+};
+const ASSETS = {};
+let assetsPromise = null;
+
+function loadAssets(onProgress) {
+  if (assetsPromise) return assetsPromise;
+  assetsPromise = (async () => {
+    let loader = null;
+    try {
+      const gltfMod = window.__GLTFLoader ? { GLTFLoader: window.__GLTFLoader } : await import("./loaders/GLTFLoader.js");
+      const [{ KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
+        import("./jsm/KTX2Loader.js"),
+        import("./jsm/meshopt_decoder.module.js")
+      ]);
+      const GLTFLoader = gltfMod.GLTFLoader;
+      const ktx = new KTX2Loader().setTranscoderPath(new URL("./jsm/libs/basis/", location.href).href).detectSupport(window.__renderer);
+      loader = new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
+    } catch (e) {
+      window.__ASSET_ERR = "import:" + (e && e.message);
+      return ASSETS;
+    }
+    for (const [key, url] of Object.entries(ASSET_FILES)) {
+      try {
+        const gltf = await loader.loadAsync(url);
+        gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        ASSETS[key] = gltf.scene;
+      } catch (e) { window.__ASSET_ERR = key + ":" + (e && e.message); }
+      onProgress && onProgress(key);
+    }
+    return ASSETS;
+  })();
+  return assetsPromise;
+}
+
+/* place a licensed building model so its footprint fills (w, d) up to height h */
+function placeAssetModel(key, w, d, h, faceAngle) {
+  const src = ASSETS[key];
+  if (!src) return null;
+  const box = new THREE.Box3().setFromObject(src);
+  const size = box.getSize(new THREE.Vector3());
+  const s = Math.min(h / size.y, w / size.x, d / size.z);
+  const g = src.clone(true);
+  g.scale.setScalar(s);
+  const b2 = new THREE.Box3().setFromObject(g);
+  g.position.y = -b2.min.y;
+  const holder = new THREE.Group();
+  holder.add(g);
+  holder.rotation.y = faceAngle;
+  return holder;
+}
+
 /* ---- world.js ---- */
 /* ==========================================================================
    WORLD — sky, light, road ribbon, buildings, gates
@@ -6420,9 +6476,9 @@ const ROAD_W = 17;
 
 const THEMES = {
   sunset: {
-    skyTop: 0x1b2a52, skyBottom: 0xff9d5c, fog: 0xd98a63, fogNear: 90, fogFar: 520,
-    ground: 0x33373f, road: 0x4c505a, curbA: 0xf2f2f2, curbB: 0xd63b3b,
-    sun: 0xffd0a0, sunI: 2.9, amb: 0xa8bde8, ambI: 1.05, exposure: 1.06,
+    skyTop: 0x3d7ec4, skyBottom: 0xdcd6c8, fog: 0xcfc9bd, fogNear: 130, fogFar: 620,
+    ground: 0x4b4741, road: 0x3c3b39, curbA: 0xf2f2f2, curbB: 0xd63b3b,
+    sun: 0xfff1d6, sunI: 3.15, amb: 0xbcd0ea, ambI: 0.95, exposure: 1.0,
     walls: [0x8f7a63, 0xa3907a, 0x6f6a63, 0x8a6f5a, 0x9c8f7e],
   },
   night: {
@@ -6467,17 +6523,55 @@ const LEVELS = [
 ];
 
 /* ---------- helpers ---------- */
-function makeSkyTexture(top, bottom) {
+function makeSkyTexture(top, bottom, seed) {
+  const W = 1024, H = 512;
   const c = document.createElement("canvas");
-  c.width = 16; c.height = 256;
+  c.width = W; c.height = H;
   const g = c.getContext("2d");
-  const grd = g.createLinearGradient(0, 0, 0, 256);
-  grd.addColorStop(0, "#" + new THREE.Color(top).getHexString());
-  grd.addColorStop(0.62, "#" + new THREE.Color(bottom).getHexString());
-  grd.addColorStop(1, "#" + new THREE.Color(bottom).getHexString());
-  g.fillStyle = grd; g.fillRect(0, 0, 16, 256);
+  const hex = (h) => "#" + new THREE.Color(h).getHexString();
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, hex(top));
+  grd.addColorStop(0.42, hex(new THREE.Color(top).lerp(new THREE.Color(bottom), 0.55).getHex()));
+  grd.addColorStop(0.66, hex(bottom));
+  grd.addColorStop(1, hex(new THREE.Color(bottom).lerp(new THREE.Color(0xffffff), 0.18).getHex()));
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+
+  /* sun glow low on the horizon, opposite the camera's usual facing */
+  const rnd = mulberry32(77 + (seed || 0));
+  const sx = W * (0.24 + rnd() * 0.5), sy = H * 0.60;
+  const sun = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.55);
+  sun.addColorStop(0, "rgba(255,246,220,0.95)");
+  sun.addColorStop(0.06, "rgba(255,232,190,0.55)");
+  sun.addColorStop(0.28, "rgba(255,196,140,0.18)");
+  sun.addColorStop(1, "rgba(255,180,120,0)");
+  g.fillStyle = sun; g.fillRect(0, 0, W, H);
+
+  /* soft high cloud bands: overlapping blurred ellipses, thin and wind-stretched */
+  for (let i = 0; i < 46; i++) {
+    const cx = rnd() * W;
+    const cy = H * (0.05 + rnd() * 0.40);
+    const rx = W * (0.05 + rnd() * 0.16);
+    const ry = H * (0.008 + rnd() * 0.022);
+    const a = 0.05 + rnd() * 0.09;
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rx);
+    gr.addColorStop(0, "rgba(255,252,246," + a.toFixed(3) + ")");
+    gr.addColorStop(1, "rgba(255,250,240,0)");
+    g.save();
+    g.translate(cx, cy); g.scale(1, ry / rx); g.translate(-cx, -cy);
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(cx, cy, rx, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  /* haze band right on the horizon so buildings sit in air, not on a line */
+  const haze = g.createLinearGradient(0, H * 0.52, 0, H * 0.70);
+  haze.addColorStop(0, "rgba(255,236,214,0)");
+  haze.addColorStop(0.55, "rgba(255,232,206,0.30)");
+  haze.addColorStop(1, "rgba(255,232,206,0)");
+  g.fillStyle = haze; g.fillRect(0, H * 0.5, W, H * 0.22);
+
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
   return t;
 }
 
@@ -6555,6 +6649,33 @@ function makeFacadeTexture(baseHex, theme) {
   return t;
 }
 
+
+/* vertical kerb face along the pavement edge */
+function kerbFace(curve, samples, offset, height) {
+  const pos = [], idx = [], uv = [];
+  const p = new THREE.Vector3(), t = new THREE.Vector3(), n = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i <= samples; i++) {
+    const u = (i % samples) / samples;
+    curve.getPointAt(u, p);
+    curve.getTangentAt(u, t);
+    n.crossVectors(t, up).normalize();
+    const x = p.x + n.x * offset, z = p.z + n.z * offset;
+    pos.push(x, 0, z, x, height, z);
+    uv.push(i / samples * 40, 0, i / samples * 40, 1);
+  }
+  for (let i = 0; i < samples; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 /* ribbon of road along a curve */
 function ribbon(curve, samples, width, y, offset, uvRepeat) {
   const pos = [], uv = [], idx = [];
@@ -6591,21 +6712,27 @@ function buildWorld(levelIndex) {
   const th = THEMES[L.theme];
   const scene = new THREE.Scene();
 
-  /* sky dome */
-  const skyTex = makeSkyTexture(th.skyTop, th.skyBottom);
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(900, 24, 16),
-    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, fog: false })
-  );
-  scene.add(sky);
+  /* sky: equirectangular panorama (CC0 1.0, tevy.dev "Scattered Cumulus") */
   scene.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
-  scene.background = new THREE.Color(th.fog);
+  scene.background = new THREE.Color(th.skyBottom);
+  new THREE.TextureLoader().load("assets/sky.jpg", (tex) => {
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    scene.background = tex;
+    scene.backgroundIntensity = 0.95;
+    if (window.__renderer) {
+      const pm = new THREE.PMREMGenerator(window.__renderer);
+      scene.environment = pm.fromEquirectangular(tex).texture;
+      scene.environmentIntensity = 0.45;
+      pm.dispose();
+    }
+  }, undefined, () => {});
 
   /* light */
   const hemi = new THREE.HemisphereLight(th.amb, 0x2a2620, th.ambI);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(th.sun, th.sunI);
-  sun.position.set(45, 120, -95);
+  sun.position.set(70, 110, 70);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 20;
@@ -6644,18 +6771,28 @@ function buildWorld(levelIndex) {
   const roadGeo = ribbon(curve, SAMPLES, ROAD_W, 0.02, 0, Math.round(length / 14));
   const roadTex = makeAsphaltTexture(th.road, 21 + levelIndex);
   roadTex.repeat.set(3, Math.max(6, Math.round(length / 12)));
-  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, color: 0xffffff, roughness: 0.62, metalness: 0.12, side: THREE.DoubleSide, envMapIntensity: 0.5 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, color: 0xffffff, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.18 });
   const road = new THREE.Mesh(roadGeo, roadMat);
   road.receiveShadow = true;
   scene.add(road);
 
   /* sidewalk / apron either side */
-  const apronMat = new THREE.MeshStandardMaterial({ color: th.theme === "desert" ? 0xc2a878 : 0x565a63, roughness: 0.92, side: THREE.DoubleSide });
+  const apronMat = new THREE.MeshStandardMaterial({ color: th.theme === "desert" ? 0xc2a878 : 0x8b8579, roughness: 0.95, side: THREE.DoubleSide });
   for (const side of [-1, 1]) {
     const g = ribbon(curve, SAMPLES, 7.5, 0.12, side * (ROAD_W / 2 + 3.4), 1);
     const m = new THREE.Mesh(g, apronMat);
     m.receiveShadow = true;
     scene.add(m);
+  }
+  /* raised kerb stone: vertical face + light top edge */
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xb9b4a8, roughness: 0.9, side: THREE.DoubleSide });
+  for (const side of [-1, 1]) {
+    const f = new THREE.Mesh(kerbFace(curve, SAMPLES, side * (ROAD_W / 2 + 0.35), 0.15), kerbMat);
+    f.receiveShadow = true; f.castShadow = true;
+    scene.add(f);
+    const top = new THREE.Mesh(ribbon(curve, SAMPLES, 0.35, 0.15, side * (ROAD_W / 2 + 0.5), 1), kerbMat);
+    top.receiveShadow = true;
+    scene.add(top);
   }
 
   /* curbs, red/white striped */
@@ -6779,7 +6916,18 @@ function buildWorld(levelIndex) {
       } else {
         mat = shabby ? wallMatsOld[Math.floor(rnd() * wallMatsOld.length)] : wallMats[Math.floor(rnd() * wallMats.length)];
       }
-      const m = new THREE.Mesh(geoForBuilding, mat);
+      let m;
+      if (typeof ASSETS !== "undefined" && ASSETS.apartment && h > 11 && rnd() < 0.5) {
+        const placed = placeAssetModel("apartment", w, d, h, Math.atan2(T.x, T.z) + (rnd() - 0.5) * 0.15);
+        if (placed) {
+          placed.position.set(bx, 0, bz);
+          scene.add(placed);
+          buildings.push({ x: bx, z: bz, w: w, d: d, h: h, mesh: placed, rot: placed.rotation.y, sx: P.x, sz: P.z });
+          window.__APTS = (window.__APTS || 0) + 1;
+          continue;
+        }
+      }
+      m = new THREE.Mesh(geoForBuilding, mat);
       m.position.set(bx, h / 2, bz);
       m.scale.set(w, h, d);
       m.rotation.y = Math.atan2(T.x, T.z) + (rnd() - 0.5) * 0.2;
@@ -8938,7 +9086,8 @@ function boot() {
   state.countdown = 999;       /* frozen pose behind the menu until he presses start */
   document.getElementById("start").classList.remove("hide");
   document.getElementById("loading").classList.add("hide");
-  window.__game = { THREE, state, renderer, LEVELS, startRace, Snd, camera, input, wheel, MODELS };
+  window.__game = { THREE, state, renderer, LEVELS, startRace, Snd, camera, input, wheel, MODELS, ASSETS };
+  window.__renderer = renderer;
   requestAnimationFrame(frame);
 }
 let saloonDone = false, modelsDone = false, booted = false;
@@ -8951,7 +9100,8 @@ function maybeBoot() {
   state.countdown = 999;
   boot();
 }
-loadSaloon(renderer, () => { saloonDone = true; maybeBoot(); });
+window.__renderer = renderer;
+loadAssets().then(() => { loadSaloon(renderer, () => { saloonDone = true; maybeBoot(); }); });
 setTimeout(() => { saloonDone = true; maybeBoot(); }, 12000);   /* never hang the menu on the car */
 loadCarModels((allFailed) => {
   state.modelsReady = !allFailed;
