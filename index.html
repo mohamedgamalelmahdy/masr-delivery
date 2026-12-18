@@ -7360,7 +7360,9 @@ class Racer {
     if (!throttle && !brake) accel -= Math.sign(this.speed) * 3.2;
 
     this.speed += accel * dt;
-    if (this.speed > this.maxSpeed) this.speed = this.maxSpeed;
+    const hp = (typeof state !== "undefined" && state.health != null) ? state.health : 100;
+    const cap = this.maxSpeed * (0.60 + 0.40 * (hp / 100));
+    if (this.speed > cap) this.speed = cap;
     if (this.speed < -REV_SPEED) this.speed = -REV_SPEED;
 
     /* steering: less lock at speed, like a real car */
@@ -7444,52 +7446,53 @@ class Racer {
   }
 
   updateAI(dt, allCars) {
-    /* aim a little ahead on the curve, with a lane offset */
+    /* rivals follow the racing line directly: advance along the spline by speed,
+       hold a lane offset, and take the corner speed limit from the bend ahead.
+       (a steer-at-a-target controller drifted off the grid and circled) */
     const world = this.world;
-    const look = 0.012 + Math.min(0.03, this.speed / 1400);
-    let u = this.lastU + look;
-    if (u > 1) u -= 1;
-    const target = world.curve.getPointAt(u, new THREE.Vector3());
-    const tan = world.curve.getTangentAt(u, new THREE.Vector3());
-    const nrm = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
-    target.x += nrm.x * this.lane;
-    target.z += nrm.z * this.lane;
+    const len = world.length || 1;
+    if (this.uCur == null) this.uCur = this.lastU || 0;
 
-    const dx = target.x - this.pos.x, dz = target.z - this.pos.z;
-    const want = Math.atan2(dx, dz);
-    let diff = want - this.heading;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    const steerCmd = Math.max(-1, Math.min(1, diff * 2.4));
-    this.steer += (steerCmd - this.steer) * Math.min(1, dt * 8);
-    const speedRatio = Math.min(1, Math.abs(this.speed) / MAX_SPEED);
-    this.heading -= this.steer * 1.5 * (1 - speedRatio * 0.5) * dt * Math.min(1, Math.abs(this.speed) / 5);
-
-    /* corner sensing: look further ahead, brake if the road bends hard */
-    const far = world.curve.getTangentAt((this.lastU + 0.045) % 1, new THREE.Vector3());
-    const here = world.curve.getTangentAt(this.lastU, new THREE.Vector3());
+    /* corner speed: look further ahead, brake when the road bends */
+    const far = world.curve.getTangentAt((this.uCur + 0.05) % 1, new THREE.Vector3());
+    const here = world.curve.getTangentAt(this.uCur, new THREE.Vector3());
     const bend = Math.acos(Math.max(-1, Math.min(1, far.dot(here))));
     const cornerLimit = MAX_SPEED * (0.92 - Math.min(0.55, bend * 1.1)) * this.skill;
+    const targetSpeed = Math.max(9, cornerLimit);
+    const accel = targetSpeed > this.speed ? 16 * this.skill : -24;
+    this.speed += accel * dt;
+    if (this.speed > MAX_SPEED * this.skill) this.speed = MAX_SPEED * this.skill;
+    if (this.speed < 4) this.speed = 4;
 
-    /* keep clear of the player */
-    let avoid = 0;
+    /* keep clear of a car directly ahead: ease off and drift a lane over */
+    let blocked = 0;
     for (const other of allCars) {
       if (other === this) continue;
       const ddx = other.pos.x - this.pos.x, ddz = other.pos.z - this.pos.z;
       const d = Math.hypot(ddx, ddz);
-      if (d < 6.5 && d > 0.01) {
-        const rel = Math.atan2(ddx, ddz) - this.heading;
-        const side = Math.sin(rel) > 0 ? 1 : -1;
-        avoid += side * (6.5 - d) * 0.35;
+      if (d < 7 && d > 0.01) {
+        const ahead = (ddx * Math.sin(this.heading) + ddz * Math.cos(this.heading)) / d;
+        if (ahead > 0.7) blocked = Math.max(blocked, 1 - d / 7);
       }
     }
+    this.speed *= 1 - blocked * 0.55 * dt * 6;
 
-    const targetSpeed = Math.max(8, cornerLimit + avoid * 0.0);
-    const accel = targetSpeed > this.speed ? 15.5 * this.skill : -22;
-    this.speed += accel * dt;
-    if (this.speed > MAX_SPEED * this.skill) this.speed = MAX_SPEED * this.skill;
-    if (this.speed < 4) this.speed = 4;
+    this.uCur = (this.uCur + (this.speed * dt) / len) % 1;
+    const p = world.curve.getPointAt(this.uCur, new THREE.Vector3());
+    const t = world.curve.getTangentAt(this.uCur, new THREE.Vector3());
+    const n = new THREE.Vector3().crossVectors(t, new THREE.Vector3(0, 1, 0)).normalize();
+    this.pos.set(p.x + n.x * this.lane, 0, p.z + n.z * this.lane);
+    this.heading = Math.atan2(t.x, t.z);
+    this.uHint = Math.floor(this.uCur * world.samples);
+
+    const prev = this.lastU;
+    this.lastU = this.uCur;
+    if (prev > 0.75 && this.uCur < 0.25) this.lap++;
+    else if (prev < 0.25 && this.uCur > 0.75) this.lap = Math.max(0, this.lap - 1);
+
+    const speedRatio = Math.min(1, Math.abs(this.speed) / MAX_SPEED);
     this.slip += (Math.abs(this.steer) * speedRatio * 0.45 - this.slip) * Math.min(1, dt * 3);
+    this.steer *= 0.9;
     this.move(dt);
     this.syncMesh(dt, speedRatio, false);
   }
@@ -7916,12 +7919,15 @@ function buildCrowd(world, count) {
     world.curve.getTangentAt(u, T);
     N.crossVectors(T, up).normalize();
     const side = rnd() < 0.5 ? -1 : 1;
-    const off = side * (world.roadWidth / 2 + 2.6 + rnd() * 5.2);
+    const jaywalk = rnd() < 0.34;                       /* a third of them are in the road */
+    const off = jaywalk
+      ? side * (0.8 + rnd() * (world.roadWidth / 2 - 2.0))
+      : side * (world.roadWidth / 2 + 2.6 + rnd() * 5.2);
     const mode = rnd() < 0.45 ? "walk" : (rnd() < 0.6 ? "watch" : "stand");
     const dressC = new THREE.Color(DRESS[Math.floor(rnd() * DRESS.length)]);
     const scarf = rnd() < 0.62;
     const p = {
-      u, side, off, mode,
+      u, side, off, mode, jaywalk,
       x: P.x + N.x * off,
       z: P.z + N.z * off,
       baseX: 0, baseZ: 0,
@@ -7968,13 +7974,14 @@ function buildCrowd(world, count) {
       if (!p.down) {
         for (const c of cars) {
           const d = Math.hypot(c.pos.x - p.x, c.pos.z - p.z);
-          if (d < 1.25 && Math.abs(c.speed) > 3.5) {
+          if (d < 2.2 && Math.abs(c.speed) > 2.5) {
             p.down = true; p.downT = 0; p.hitSpeed = Math.abs(c.speed);
             const dx = p.x - c.pos.x, dz = p.z - c.pos.z, dl = Math.hypot(dx, dz) || 1;
             p.vx = (dx / dl) * (1.6 + Math.abs(c.speed) * 0.14);
             p.vz = (dz / dl) * (1.6 + Math.abs(c.speed) * 0.14);
             p.fallAxis = Math.atan2(dx, dz);
             c.speed *= 0.9;                       /* the car feels it */
+            try { if (window.__onPedHit) window.__onPedHit(Math.abs(c.speed)); } catch (e) {}
             c.jolt = 0.55;
             try { if (window.Snd) { if (Snd.thud) Snd.thud(); else if (Snd.hit) Snd.hit(); } } catch (e) {}
             for (const q of people) {             /* the street scatters */
@@ -8487,6 +8494,10 @@ const state = {
   cameraShake: 0,
   lastLapTime: 0,
   hudTick: 0,
+  health: 100,
+  attempts: 4,
+  dmgCd: 0,
+  wreckT: 0,
 };
 
 /* ---------------- persistence ---------------- */
@@ -8620,6 +8631,50 @@ function clearScene() {
   state.crowd = null;
 }
 
+/* ---------------- damage, health and the four attempts ---------------- */
+function makeHealthUI() {
+  if (document.getElementById("hpWrap")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "hpWrap";
+  wrap.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:86px;width:180px;height:9px;border-radius:6px;background:rgba(8,10,14,.55);border:1px solid rgba(255,255,255,.22);overflow:hidden;z-index:40;box-shadow:0 2px 8px rgba(0,0,0,.35)";
+  const bar = document.createElement("div");
+  bar.id = "hpBar";
+  bar.style.cssText = "height:100%;width:100%;background:linear-gradient(90deg,#37d67a,#ffd23f);transition:width .18s ease";
+  wrap.appendChild(bar);
+  document.body.appendChild(wrap);
+  const label = document.createElement("div");
+  label.id = "hpLabel";
+  label.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:70px;font:600 11px/1 system-ui,sans-serif;color:rgba(255,255,255,.82);letter-spacing:.5px;z-index:40";
+  label.textContent = "الصحة";
+  document.body.appendChild(label);
+}
+function paintHealth() {
+  const bar = document.getElementById("hpBar");
+  if (!bar) return;
+  bar.style.width = Math.max(0, state.health) + "%";
+  bar.style.background = state.health > 55
+    ? "linear-gradient(90deg,#37d67a,#ffd23f)"
+    : state.health > 25
+      ? "linear-gradient(90deg,#ffb020,#ff7a1a)"
+      : "linear-gradient(90deg,#ff5a3c,#c81e1e)";
+}
+function damage(amount) {
+  if (state.mode !== "race") return;
+  state.health = Math.max(0, state.health - amount);
+  state.cameraShake = Math.min(1, state.cameraShake + Math.min(0.9, amount / 20));
+  paintHealth();
+  if (state.health <= 0) wreck();
+}
+function wreck() {
+  if (state.mode === "wreck") return;
+  state.mode = "wreck";
+  state.wreckT = 0;
+  state.attempts = Math.max(0, state.attempts - 1);
+  showCount(state.attempts > 0 ? "تحطمت! باقي " + state.attempts : "آخر محاولة خلصت");
+  try { Snd.crash(); } catch (e) {}
+}
+window.__onPedHit = (speed) => damage(Math.min(9, 3 + speed * 0.28));
+
 function startRace() {
   clearScene();
   const L = LEVELS[state.levelIndex];
@@ -8629,6 +8684,10 @@ function startRace() {
   state.raceTime = 0;
   state.finished = 0;
   state.cameraShake = 0;
+  state.health = 100;
+  state.dmgCd = 0;
+  state.wreckT = 0;
+  paintHealth();
 
   /* environment reflections from the sky */
   if (state.envTex) state.envTex.dispose();
@@ -8939,6 +8998,24 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
+  if (state.dmgCd > 0) state.dmgCd -= dt;
+
+  if (state.mode === "wreck") {
+    state.wreckT += dt;
+    if (state.wreckT > 2.2) {
+      if (state.attempts > 0) {
+        startRace();
+      } else {
+        state.mode = "menu";
+        state.attempts = 4;
+        const endEl = document.getElementById("end");
+        const titleEl = document.getElementById("endTitle");
+        if (titleEl) titleEl.textContent = "خلصت المحاولات";
+        if (endEl) endEl.classList.remove("hide");
+      }
+    }
+  }
+
   if (state.mode === "countdown") {
     state.countdown -= dt;
     const n = Math.ceil(state.countdown);
@@ -8980,6 +9057,11 @@ function frame(now) {
             if (a.isPlayer || b.isPlayer) {
               state.cameraShake = Math.min(1, state.cameraShake + 0.5);
               Snd.crash();
+              if (state.dmgCd <= 0) {
+                const rel = Math.abs(a.speed - b.speed);
+                damage(4 + rel * 1.6);
+                state.dmgCd = 0.5;
+              }
             }
             a.speed *= 0.985; b.speed *= 0.985;
           }
@@ -9060,6 +9142,7 @@ document.getElementById("gBack").addEventListener("click", () => {
 });
 document.getElementById("gGo").addEventListener("click", () => {
   document.getElementById("garage").classList.add("hide");
+  state.attempts = 4;
   startRace();
 });
 /* swipe to change car */
@@ -9073,6 +9156,7 @@ document.getElementById("gGo").addEventListener("click", () => {
   }, { passive: true });
 })();
 document.getElementById("againBtn").addEventListener("click", () => {
+  state.attempts = 4;
   document.getElementById("end").classList.add("hide");
   renderLevels();
   document.getElementById("start").classList.remove("hide");
@@ -9082,6 +9166,8 @@ document.getElementById("againBtn").addEventListener("click", () => {
 /* build the first level behind the menu so it is not a black screen */
 state.levelIndex = state.levelIndex;
 function boot() {
+  makeHealthUI();
+  paintHealth();
   state.mode = "countdown";
   state.countdown = 999;       /* frozen pose behind the menu until he presses start */
   document.getElementById("start").classList.remove("hide");
@@ -9090,9 +9176,9 @@ function boot() {
   window.__renderer = renderer;
   requestAnimationFrame(frame);
 }
-let saloonDone = false, modelsDone = false, booted = false;
+let saloonDone = false, modelsDone = false, assetsDone = false, booted = false;
 function maybeBoot() {
-  if (booted || !saloonDone || !modelsDone) return;
+  if (booted || !saloonDone || !modelsDone || !assetsDone) return;
   booted = true;
   applyQuality(state.quality);
   startRace();
@@ -9101,7 +9187,8 @@ function maybeBoot() {
   boot();
 }
 window.__renderer = renderer;
-loadAssets().then(() => { loadSaloon(renderer, () => { saloonDone = true; maybeBoot(); }); });
+loadAssets().then(() => { assetsDone = true; loadSaloon(renderer, () => { saloonDone = true; maybeBoot(); }); });
+setTimeout(() => { assetsDone = true; maybeBoot(); }, 15000);   /* never hang on a slow asset */
 setTimeout(() => { saloonDone = true; maybeBoot(); }, 12000);   /* never hang the menu on the car */
 loadCarModels((allFailed) => {
   state.modelsReady = !allFailed;
