@@ -7939,7 +7939,7 @@ function makeModelCar(modelName, envTex, tint) {
   }
 
   g.userData = { modelWheels: wheels, beams, marker };
-  /* GLB bodies: not merged yet, see NOTES */
+  mergeVehicleParts(g, wheels.concat([beams, marker]));
   return g;
 }
 
@@ -8108,6 +8108,30 @@ function makeTukTuk(bodyHex, envTex) {
    car costs a handful of draw calls instead of sixty. Wheels and any named
    nodes stay separate because they animate.
    ========================================================================== */
+
+/* copy a geometry into plain, de-interleaved, non-indexed attributes */
+function bakeGeo(g0) {
+  let src = g0;
+  if (g0.index) { try { src = g0.toNonIndexed(); } catch (e) { src = g0; } }
+  const out = new THREE.BufferGeometry();
+  let any = false;
+  for (const name of ["position", "normal", "uv"]) {
+    const a = src.attributes && src.attributes[name];
+    if (!a || !a.count) continue;
+    const item = a.itemSize;
+    const arr = new Float32Array(a.count * item);
+    for (let i = 0; i < a.count; i++) {
+      arr[i * item] = a.getX(i);
+      if (item > 1) arr[i * item + 1] = a.getY(i);
+      if (item > 2) arr[i * item + 2] = a.getZ(i);
+      if (item > 3) arr[i * item + 3] = a.getW(i);
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, item));
+    any = true;
+  }
+  return any ? out : null;
+}
+
 function mergeVehicleParts(root, keepList) {
   const mergeFn = (typeof mergeGeometries === "function") ? mergeGeometries : null;
   if (!mergeFn) return 0;
@@ -8128,10 +8152,11 @@ function mergeVehicleParts(root, keepList) {
     if (o.material.transparent || o.material.opacity < 1) return;   /* glass stays its own draw */
     const g0 = o.geometry;
     if (!g0 || !g0.attributes || !g0.attributes.position) return;
-    let gg = g0.index ? g0.toNonIndexed() : g0.clone();
-    for (const n of Object.keys(gg.attributes)) {
-      if (n !== "position" && n !== "normal" && n !== "uv") gg.deleteAttribute(n);
-    }
+    /* copy through the accessors, which de-interleaves: GLTFLoader hands back
+       InterleavedBufferAttributes and mergeGeometries reads .array raw, so a
+       plain clone merged garbage and the painted panels disappeared */
+    let gg = bakeGeo(g0);
+    if (!gg) return;
     const det = o.matrixWorld.determinant();
     gg.applyMatrix4(o.matrixWorld);
     if (!gg.attributes.normal) gg.computeVertexNormals();
@@ -8289,7 +8314,7 @@ function makeSaloonFromGLB(envTex, tint) {
   holder.position.z = -(b2.min.z + b2.max.z) / 2;
   g.add(holder);
   g.userData = { wheels, steer, modelWheels: wheels, isSaloon: true };
-  /* mergeVehicleParts on GLB bodies still renders the paint panels invisible (see NOTES 20:03) */
+  mergeVehicleParts(g, wheels.concat(steer));
   return g;
 }
 
